@@ -1,0 +1,17 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 构建产物（APK 通过 GitHub Releases 分发，不进 git）
+dist/
+app/build/
+
+# 第三方 App 的逆向分析资料，仅本地参考，不随开源仓库发布
+Momi记账_分析报告.md

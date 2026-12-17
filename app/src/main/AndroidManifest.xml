@@ -1,38 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 发"待确认/已记账"通知需要；不申请 INTERNET -->
+    <!--
+      第一版不申请 INTERNET：数据全在手机里，账单不出门。
+      云端兜底（M5）会单独加权限，并且默认关。
+    -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!--
+      第三方 AAR 可能合并进 INTERNET / ACCESS_NETWORK_STATE。
+      OCR 模型内置 assets、推理全本地，不需要联网，所以在这里显式移除——
+      保证"账单数据出不去"这个承诺是真的，而不只是口头的。
+    -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+
     <application
-        android:name=".TjApp"
+        android:name=".TiegongjiApp"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
-        android:largeHeap="false"
-        android:supportsRtl="false"
-        android:theme="@style/Theme.Tj">
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Tiegongji88">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Tj"
-            android:windowSoftInputMode="adjustResize">
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Tiegongji88">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- 接收相册分享过来的支付截图（截图记账兜底通道） -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
+
+        <!--
+          通知栏通道。只能被系统绑定（BIND_NOTIFICATION_LISTENER_SERVICE），
+          别的 App 冒充不了。
+        -->
         <service
-            android:name=".capture.notification.TjNotificationListener"
-            android:exported="false"
-            android:label="@string/notifier_label"
+            android:name=".auto.PaymentNotificationListener"
+            android:exported="true"
+            android:label="@string/notification_listener_label"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
 
+        <!--
+          无障碍读屏通道。用自己的类名，不借用其它组件的名字。
+          只能被系统绑定（BIND_ACCESSIBILITY_SERVICE）。
+        -->
+        <service
+            android:name=".auto.PaymentAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
     </application>
-
 </manifest>

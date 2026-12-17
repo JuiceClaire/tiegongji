@@ -1,29 +1,33 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+﻿import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
 }
 
 android {
-    namespace = "com.tiegongji"
+    namespace = "com.tiegongji88"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.tiegongji"
+        applicationId = "com.tiegongji88"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 6
+        versionName = "0.5.1"
+    }
 
-        // 只保留中文资源，直接砍掉上百种语言
-        resourceConfigurations += listOf("zh")
+    // 只保留中文资源，砍掉上百种语言
+    androidResources {
+        localeFilters += listOf("zh")
     }
 
     buildFeatures {
         compose = true
-        buildConfig = false
+        // 版本号等信息给设置页读（BuildConfig.VERSION_NAME）
+        buildConfig = true
     }
 
     buildTypes {
@@ -31,7 +35,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             // 个人自用：release 也用 debug 签名，保证能直接安装。
-            // 想长期用请换成自己的 keystore（见 README）。
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -48,8 +51,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // 让 JVM 单测也能读到 assets 里的规则文件（不复制第二份 rules.json）
-    sourceSets.getByName("test").resources.srcDir("src/main/assets")
+    // 只保留 arm64-v8a：目标机是骁龙7+ Gen2，砍掉其它架构能省一半 OCR 库体积
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a")
+            isUniversalApk = true
+        }
+    }
+
+    // ONNX 模型不压缩：省安装时的解压拷贝开销，读取也更快
+    androidResources {
+        noCompress += "onnx"
+    }
 
     packaging {
         resources.excludes += setOf(
@@ -68,12 +83,8 @@ android {
 
     testOptions {
         unitTests {
-            // Robolectric 冒烟测试需要能读到 assets（规则文件）与资源
             isIncludeAndroidResources = true
             all {
-                // Robolectric 运行时下载 android-all，走镜像避免直连 Maven Central 过慢
-                it.systemProperty("robolectric.dependency.repo.url", "https://maven.aliyun.com/repository/public")
-                it.systemProperty("robolectric.dependency.repo.id", "aliyun")
                 it.maxHeapSize = "2g"
             }
         }
@@ -86,23 +97,37 @@ kotlin {
     }
 }
 
+// Room 的 schema 导出，方便以后升级数据库时写迁移
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.activity:activity-compose:1.11.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
 
     implementation(platform("androidx.compose:compose-bom:2026.06.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+
+    // 截图识字：PP-OCRv4 mobile 三件套（模型内置 assets，约 16MB）+ ONNX Runtime 推理。
+    // 引擎移植自拾账（MIT），识别质量比 ML Kit 中文好一档（小字/负号/店名）。纯离线。
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    // 安卓的 org.json 在纯 JVM 单测里是空壳，补一个真实实现（只在测试用，不进 apk）
     testImplementation("org.json:json:20240303")
-
-    // 运行时冒烟：没有真机时，用 Robolectric 跑通"建库 -> 记账 -> 读回 -> 解析落库"
-    testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation("androidx.test:core:1.7.0")
 }

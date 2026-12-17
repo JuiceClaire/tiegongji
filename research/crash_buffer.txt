@@ -1,0 +1,98 @@
+--------- beginning of crash
+12-17 02:08:00.703  1532 22797 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 22797 (DefaultDispatch), pid 1532 (com.tiegongji88)
+12-17 02:08:01.569 23064 23064 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-17 02:08:01.569 23064 23064 F DEBUG   : Build fingerprint: 'Redmi/marble/marble:13/TKQ1.221114.001/V14.0.27.0.TMRCNXM:user/release-keys'
+12-17 02:08:01.569 23064 23064 F DEBUG   : Revision: '0'
+12-17 02:08:01.569 23064 23064 F DEBUG   : ABI: 'arm64'
+12-17 02:08:01.569 23064 23064 F DEBUG   : Timestamp: 2026-12-17 02:08:00.797963310+0800
+12-17 02:08:01.569 23064 23064 F DEBUG   : Process uptime: 686s
+12-17 02:08:01.569 23064 23064 F DEBUG   : ZygotePid: 1671055176
+12-17 02:08:01.569 23064 23064 F DEBUG   : Cmdline: com.tiegongji88
+12-17 02:08:01.569 23064 23064 F DEBUG   : pid: 1532, tid: 22797, name: DefaultDispatch  >>> com.tiegongji88 <<<
+12-17 02:08:01.569 23064 23064 F DEBUG   : uid: 10334
+12-17 02:08:01.569 23064 23064 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-17 02:08:01.569 23064 23064 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-17 02:08:01.569 23064 23064 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-17 02:08:01.569 23064 23064 F DEBUG   : Abort message: 'JNI DETECTED ERROR IN APPLICATION: mid == null
+12-17 02:08:01.569 23064 23064 F DEBUG   :     in call to NewObject
+12-17 02:08:01.569 23064 23064 F DEBUG   :     from ai.onnxruntime.OnnxModelMetadata ai.onnxruntime.OrtSession.constructMetadata(long, long, long)'
+12-17 02:08:01.569 23064 23064 F DEBUG   :     x0  0000000000000000  x1  000000000000590d  x2  0000000000000006  x3  0000007167b5dc20
+12-17 02:08:01.569 23064 23064 F DEBUG   :     x4  5151441f43445342  x5  5151441f43445342  x6  5151441f43445342  x7  7f7f7f7f7f7f7f7f
+12-17 02:08:01.569 23064 23064 F DEBUG   :     x8  00000000000000f0  x9  000000727daf6cb0  x10 0000000000000001  x11 000000727db6b7c8
+12-17 02:08:01.569 23064 23064 F DEBUG   :     x12 00000071c29b7830  x13 0000000009700178  x14 0000000009700038  x15 0000002bdaf00a22
+12-17 02:08:01.569 23064 23064 F DEBUG   :     x16 000000727dbd6a80  x17 000000727dbaf450  x18 0000007161aee000  x19 00000000000005fc
+12-17 02:08:01.569 23064 23064 F DEBUG   :     x20 000000000000590d  x21 00000000ffffffff  x22 0000000000000002  x23 0000007167b5de38
+12-17 02:08:01.569 23064 23064 F DEBUG   :     x24 00000071e8e16000  x25 0000007167b5de30  x26 0000007167b5f000  x27 00000071e8c0af90
+12-17 02:08:01.569 23064 23064 F DEBUG   :     x28 00000071e8c0b1c0  x29 0000007167b5dca0
+12-17 02:08:01.569 23064 23064 F DEBUG   :     lr  000000727db5c748  sp  0000007167b5dc00  pc  000000727db5c774  pst 0000000000001000
+12-17 02:08:01.569 23064 23064 F DEBUG   : backtrace:
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #00 pc 000000000008d774  /apex/com.android.runtime/lib64/bionic/libc.so (abort+168) (BuildId: 449f781894033dce6346794a1ee593e0)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #01 pc 00000000006222ec  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1204) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #02 pc 0000000000017114  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_3::__invoke(char const*)+84) (BuildId: ef369bfbad96b532c6d8e0b144a68b96)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #03 pc 0000000000016648  /apex/com.android.art/lib64/libbase.so (android::base::LogMessage::~LogMessage()+356) (BuildId: ef369bfbad96b532c6d8e0b144a68b96)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #04 pc 000000000045c7c0  /apex/com.android.art/lib64/libart.so (art::JavaVMExt::JniAbort(char const*, char const*)+2368) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #05 pc 0000000000471a30  /apex/com.android.art/lib64/libart.so (art::JNI<false>::NewObject(_JNIEnv*, _jclass*, _jmethodID*, ...)+208) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #06 pc 0000000000011de0  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/base.apk (Java_ai_onnxruntime_OrtSession_constructMetadata+1420) (BuildId: 566e623b9d3ad2c3f18e074c339de45cc414adb7)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #07 pc 000000000021a354  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+148) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #08 pc 000000000020b02c  /apex/com.android.art/lib64/libart.so (nterp_helper+7468) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #09 pc 0000000000090c26  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (ai.onnxruntime.OrtSession.b+18)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #10 pc 000000000020a254  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #11 pc 00000000000e454e  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (g5.a.<init>+194)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #12 pc 000000000020a254  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #13 pc 00000000000e0ca4  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (f5.j.a+180)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #14 pc 0000000000209334  /apex/com.android.art/lib64/libart.so (nterp_helper+52) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #15 pc 0000000000097388  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (androidx.lifecycle.d0.q+3020)
+12-17 02:08:01.569 23064 23064 F DEBUG   :       #16 pc 0000000002079a58  /memfd:jit-cache (deleted)
+12-17 02:08:09.619  9913 23555 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 23555 (DefaultDispatch), pid 9913 (com.tiegongji88)
+12-17 02:08:09.883 23788 23788 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-17 02:08:09.883 23788 23788 F DEBUG   : Build fingerprint: 'Redmi/marble/marble:13/TKQ1.221114.001/V14.0.27.0.TMRCNXM:user/release-keys'
+12-17 02:08:09.883 23788 23788 F DEBUG   : Revision: '0'
+12-17 02:08:09.883 23788 23788 F DEBUG   : ABI: 'arm64'
+12-17 02:08:09.883 23788 23788 F DEBUG   : Timestamp: 2026-12-17 02:08:09.691309504+0800
+12-17 02:08:09.883 23788 23788 F DEBUG   : Process uptime: 589s
+12-17 02:08:09.883 23788 23788 F DEBUG   : ZygotePid: 1671055176
+12-17 02:08:09.883 23788 23788 F DEBUG   : Cmdline: com.tiegongji88
+12-17 02:08:09.883 23788 23788 F DEBUG   : pid: 9913, tid: 23555, name: DefaultDispatch  >>> com.tiegongji88 <<<
+12-17 02:08:09.883 23788 23788 F DEBUG   : uid: 10334
+12-17 02:08:09.883 23788 23788 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-17 02:08:09.883 23788 23788 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-17 02:08:09.883 23788 23788 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-17 02:08:09.884 23788 23788 F DEBUG   : Abort message: 'JNI DETECTED ERROR IN APPLICATION: mid == null
+12-17 02:08:09.884 23788 23788 F DEBUG   :     in call to NewObject
+12-17 02:08:09.884 23788 23788 F DEBUG   :     from ai.onnxruntime.OnnxModelMetadata ai.onnxruntime.OrtSession.constructMetadata(long, long, long)'
+12-17 02:08:09.884 23788 23788 F DEBUG   :     x0  0000000000000000  x1  0000000000005c03  x2  0000000000000006  x3  0000007162e0cc20
+12-17 02:08:09.884 23788 23788 F DEBUG   :     x4  5151441f43445342  x5  5151441f43445342  x6  5151441f43445342  x7  7f7f7f7f7f7f7f7f
+12-17 02:08:09.884 23788 23788 F DEBUG   :     x8  00000000000000f0  x9  000000727daf6cb0  x10 0000000000000001  x11 000000727db6b7c8
+12-17 02:08:09.884 23788 23788 F DEBUG   :     x12 00000071c297e030  x13 0000000007872238  x14 00000000078720f8  x15 0000002be5242776
+12-17 02:08:09.884 23788 23788 F DEBUG   :     x16 000000727dbd6a80  x17 000000727dbaf450  x18 0000007161d52000  x19 00000000000026b9
+12-17 02:08:09.884 23788 23788 F DEBUG   :     x20 0000000000005c03  x21 00000000ffffffff  x22 0000000000000002  x23 0000007162e0ce38
+12-17 02:08:09.884 23788 23788 F DEBUG   :     x24 00000071e8e16000  x25 0000007162e0ce30  x26 0000007162e0e000  x27 00000071e8c0af90
+12-17 02:08:09.884 23788 23788 F DEBUG   :     x28 00000071e8c0b1c0  x29 0000007162e0cca0
+12-17 02:08:09.884 23788 23788 F DEBUG   :     lr  000000727db5c748  sp  0000007162e0cc00  pc  000000727db5c774  pst 0000000000001000
+12-17 02:08:09.884 23788 23788 F DEBUG   : backtrace:
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #00 pc 000000000008d774  /apex/com.android.runtime/lib64/bionic/libc.so (abort+168) (BuildId: 449f781894033dce6346794a1ee593e0)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #01 pc 00000000006222ec  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1204) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #02 pc 0000000000017114  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_3::__invoke(char const*)+84) (BuildId: ef369bfbad96b532c6d8e0b144a68b96)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #03 pc 0000000000016648  /apex/com.android.art/lib64/libbase.so (android::base::LogMessage::~LogMessage()+356) (BuildId: ef369bfbad96b532c6d8e0b144a68b96)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #04 pc 000000000045c7c0  /apex/com.android.art/lib64/libart.so (art::JavaVMExt::JniAbort(char const*, char const*)+2368) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #05 pc 0000000000471a30  /apex/com.android.art/lib64/libart.so (art::JNI<false>::NewObject(_JNIEnv*, _jclass*, _jmethodID*, ...)+208) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #06 pc 0000000000011de0  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/base.apk (Java_ai_onnxruntime_OrtSession_constructMetadata+1420) (BuildId: 566e623b9d3ad2c3f18e074c339de45cc414adb7)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #07 pc 000000000021a354  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+148) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #08 pc 000000000020b02c  /apex/com.android.art/lib64/libart.so (nterp_helper+7468) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #09 pc 0000000000090c26  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (ai.onnxruntime.OrtSession.b+18)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #10 pc 000000000020a254  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #11 pc 00000000000e454e  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (g5.a.<init>+194)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #12 pc 000000000020a254  /apex/com.android.art/lib64/libart.so (nterp_helper+3924) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #13 pc 00000000000e0ca4  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (f5.j.a+180)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #14 pc 0000000000209334  /apex/com.android.art/lib64/libart.so (nterp_helper+52) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #15 pc 0000000000097388  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (androidx.lifecycle.d0.q+3020)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #16 pc 0000000002063298  /memfd:jit-cache (deleted) (c6.a.k+200)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #17 pc 000000000207d7d8  /memfd:jit-cache (deleted) (v6.d0.run+1288)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #18 pc 000000000020b0d4  /apex/com.android.art/lib64/libart.so (nterp_helper+7636) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #19 pc 00000000000b6296  /data/app/~~saNNqlxUnqaC2ISqxbI08g==/com.tiegongji88-utkK9SKsHniCjeBzUHlp7g==/oat/arm64/base.vdex (c7.a.run+234)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #20 pc 000000000021096c  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+556) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #21 pc 000000000027b478  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+188) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #22 pc 000000000061b49c  /apex/com.android.art/lib64/libart.so (art::JValue art::InvokeVirtualOrInterfaceWithJValues<art::ArtMethod*>(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, art::ArtMethod*, jvalue const*)+464) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #23 pc 00000000006637bc  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback(void*)+1292) (BuildId: 5606c8728ec0bfc21cf8032cde939d22)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #24 pc 00000000000f55c8  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+208) (BuildId: 449f781894033dce6346794a1ee593e0)
+12-17 02:08:09.884 23788 23788 F DEBUG   :       #25 pc 000000000008efbc  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 449f781894033dce6346794a1ee593e0)

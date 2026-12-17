@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  账单数据库不参与系统云备份：备份走 App 内的手动导出，由你自己决定放哪。
+  （Momi 报告第八节批评的"allowBackup 没排除规则"，我们这里明确排除。）
+-->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="." />
+</full-backup-content>

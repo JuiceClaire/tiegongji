@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 铁公鸡配色：墨绿打底 + 金黄点缀（一毛不拔的那只公鸡） -->
+    <color name="brand_ink">#FF14342B</color>
+    <color name="brand_gold">#FFF2B233</color>
+</resources>

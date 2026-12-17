@@ -1,0 +1,200 @@
+{
+    "version":  1,
+    "note":  "脱敏合成标注集（2026-12-17；商家/地名/卡号/单号/联系人已一致替换，金额与日期保留）。金额单位=分。kind: expense/income/neutral。orders=该图应拆出的账单（feed多单图）。date=null表示该页无完整日期（用截图时间兜底）。negative=不应产出任何账单。",
+    "cases":  [
+                  {
+                      "image":  "01_wechat_paymsg_feed_multi.png",
+                      "app":  "wechat",
+                      "page":  "paymsg_feed",
+                      "orders":  [
+                                     {
+                                         "merchant":  "示例生活超市1",
+                                         "amountCents":  2132,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-19"
+                                     },
+                                     {
+                                         "merchant":  "示例零食量贩",
+                                         "amountCents":  1854,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-19"
+                                     },
+                                     {
+                                         "merchant":  "示例生活超市1",
+                                         "amountCents":  4477,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-17"
+                                     }
+                                 ],
+                      "noiseMustNotBeAmount":  [
+                                                   35,
+                                                   79,
+                                                   64,
+                                                   11,
+                                                   76
+                                               ]
+                  },
+                  {
+                      "image":  "02_alipay_bill_detail_c.png",
+                      "app":  "alipay",
+                      "page":  "bill_detail",
+                      "orders":  [
+                                     {
+                                         "merchant":  "示例电子商户",
+                                         "amountCents":  549,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-22"
+                                     }
+                                 ],
+                      "noiseMustNotBeAmount":  [
+                                                   550,
+                                                   1
+                                               ]
+                  },
+                  {
+                      "image":  "03_wechat_paymsg_feed_stats.png",
+                      "app":  "wechat",
+                      "page":  "paymsg_feed",
+                      "orders":  [
+                                     {
+                                         "merchant":  "示例电子商户",
+                                         "amountCents":  549,
+                                         "kind":  "expense",
+                                         "date":  null
+                                     },
+                                     {
+                                         "merchant":  "示例生活超市1",
+                                         "amountCents":  2132,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-19"
+                                     }
+                                 ],
+                      "noiseMustNotBeAmount":  [
+                                                   13992,
+                                                   1,
+                                                   83,
+                                                   35,
+                                                   79
+                                               ]
+                  },
+                  {
+                      "image":  "04_alipay_bill_detail_b.png",
+                      "app":  "alipay",
+                      "page":  "bill_detail",
+                      "orders":  [
+                                     {
+                                         "merchant":  "示例生活超市1",
+                                         "amountCents":  2132,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-19"
+                                     }
+                                 ],
+                      "noiseMustNotBeAmount":  [
+                                                   2167,
+                                                   35,
+                                                   11
+                                               ]
+                  },
+                  {
+                      "image":  "05_wechat_svcmsg_medins_negative.png",
+                      "app":  "wechat",
+                      "page":  "service_msg",
+                      "negative":  true,
+                      "orders":  [
+
+                                 ]
+                  },
+                  {
+                      "image":  "06_wechat_bill_list_month.png",
+                      "app":  "wechat",
+                      "page":  "bill_list",
+                      "listMode":  true,
+                      "orders":  [
+                                     {
+                                         "merchant":  "顺丰速运",
+                                         "amountCents":  1430,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-19"
+                                     },
+                                     {
+                                         "merchant":  "微信红包-来自示例好友",
+                                         "amountCents":  5500,
+                                         "kind":  "income",
+                                         "date":  "2026-12-18"
+                                     },
+                                     {
+                                         "merchant":  "扫二维码付款-给示例联系人",
+                                         "amountCents":  550,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-17"
+                                     },
+                                     {
+                                         "merchant":  "示例市示例生鲜",
+                                         "amountCents":  2640,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-17"
+                                     },
+                                     {
+                                         "merchant":  "示例影城示例广场店",
+                                         "amountCents":  11000,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-16"
+                                     },
+                                     {
+                                         "merchant":  "示例市示例加油站",
+                                         "amountCents":  1428,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-13"
+                                     },
+                                     {
+                                         "merchant":  "示例超市A店",
+                                         "amountCents":  4549,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-13"
+                                     },
+                                     {
+                                         "merchant":  "示例财政",
+                                         "amountCents":  15400,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-10"
+                                     }
+                                 ],
+                      "noiseMustNotBeAmount":  [
+                                                   39856,
+                                                   5500
+                                               ]
+                  },
+                  {
+                      "image":  "07_wechat_bill_detail_sf.png",
+                      "app":  "wechat",
+                      "page":  "bill_detail",
+                      "orders":  [
+                                     {
+                                         "merchant":  "顺丰速运",
+                                         "amountCents":  1430,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-19"
+                                     }
+                                 ],
+                      "noiseMustNotBeAmount":  [
+
+                                               ]
+                  },
+                  {
+                      "image":  "08_wechat_bill_detail_a.png",
+                      "app":  "wechat",
+                      "page":  "bill_detail",
+                      "orders":  [
+                                     {
+                                         "merchant":  "示例超市A店",
+                                         "amountCents":  4549,
+                                         "kind":  "expense",
+                                         "date":  "2026-12-13"
+                                     }
+                                 ],
+                      "noiseMustNotBeAmount":  [
+
+                                               ]
+                  }
+              ]
+}

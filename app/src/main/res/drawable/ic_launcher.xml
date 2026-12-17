@@ -1,17 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 应用图标（个人自用，先用矢量图，不上架不必做多密度 mipmap） -->
+<!--
+  应用图标：一只公鸡的侧影（鸡冠 + 喙 + 身子 + 尾羽），墨绿底金黄身。
+  个人自用，矢量图即可，不做多密度 mipmap。
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
     <path
-        android:fillColor="#B4442E"
+        android:fillColor="#14342B"
         android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+
+    <!-- 尾羽 -->
     <path
-        android:strokeColor="#FFF3E0"
-        android:strokeWidth="7"
+        android:strokeColor="#F2B233"
+        android:strokeWidth="6"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M34,30 L54,50 L74,30 M32,55 L76,55 M32,69 L76,69 M54,50 L54,84" />
+        android:pathData="M74,62 C86,54 88,40 80,32" />
+    <path
+        android:strokeColor="#F2B233"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M72,70 C88,68 94,56 90,46" />
+
+    <!-- 身子 -->
+    <path
+        android:fillColor="#F2B233"
+        android:pathData="M40,50 C28,54 26,72 40,80 L68,80 C78,74 78,58 66,52 Z" />
+
+    <!-- 头和脖子 -->
+    <path
+        android:fillColor="#F2B233"
+        android:pathData="M38,54 C34,42 40,32 50,32 C58,32 62,38 60,46 L54,56 Z" />
+
+    <!-- 鸡冠 -->
+    <path
+        android:fillColor="#E2543F"
+        android:pathData="M44,30 L46,22 L50,28 L54,20 L58,28 L60,32 L44,34 Z" />
+
+    <!-- 喙 -->
+    <path
+        android:fillColor="#E8912B"
+        android:pathData="M34,40 L22,44 L34,48 Z" />
+
+    <!-- 眼 -->
+    <path
+        android:fillColor="#14342B"
+        android:pathData="M44,40 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+
+    <!-- 腿 -->
+    <path
+        android:strokeColor="#E8912B"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M48,80 L48,90 M44,90 L52,90 M62,80 L62,90 M58,90 L66,90" />
 </vector>

@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">铁公鸡</string>
-    <string name="notifier_label">铁公鸡记账助手</string>
+    <string name="app_name">88铁公鸡</string>
+
+    <string name="accessibility_label">88铁公鸡·自动记账</string>
+    <string name="accessibility_summary">读取支付成功页文字，生成待确认账单</string>
+    <string name="accessibility_description">只读取微信、支付宝、美团、抖音的支付成功页文字，在本机解析成账单草稿，等你确认后才入账。\n\n不会替你点击或滑动任何按钮，不看其它应用，文字不上传网络。在应用内关闭开关后立即停止工作。</string>
+
+    <string name="notification_listener_label">88铁公鸡·通知记账</string>
+
+    <string name="draft_channel_name">待确认账单</string>
+    <string name="draft_channel_desc">自动抓到的账单提醒你核对</string>
+
+    <string name="budget_channel_name">预算提醒</string>
+    <string name="budget_channel_desc">预算花到八成或花完时提醒一次</string>
 </resources>

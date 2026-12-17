@@ -1,4 +1,4 @@
-.gradle/
+﻿.gradle/
 .kotlin/
 build/
 local.properties
@@ -12,6 +12,24 @@ captures/
 # 构建产物（APK 通过 GitHub Releases 分发，不进 git）
 dist/
 app/build/
+
+# 本机工具缓存 / 账号信息
+.cloudflare/
+
+# ===== 个人隐私：真实截图、真实账单、真机界面截图，一律不公开 =====
+research/fixtures_real/
+research/inbox_wechat_xlsx/
+research/smoke_out/
+research/ocr_out/
+research/repro/*.jpg
+research/repro/*.png
+research/repro/*.xml
+research/repro/app_log.txt
+research/repro/*.xlsx
+
+# ===== 大模型/模型文件：不进 git（assets 里已有内置副本；LLM 模型太大）=====
+research/models_llm/
+research/models_ppocr/
 
 # 第三方 App 的逆向分析资料，仅本地参考，不随开源仓库发布
 Momi记账_分析报告.md

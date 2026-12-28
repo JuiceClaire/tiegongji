@@ -2,9 +2,12 @@
 
 一毛不拔，笔笔清楚。给自己用的安卓记账 App。**纯离线、不联网、账单不出手机。**
 
-**当前版本 v0.7.0（versionCode 8）**：手动记账 + 统计 + 预算 + **本地 AI 截图记账** +
+**当前版本 v0.7.1（versionCode 9）**：手动记账 + 统计 + 预算 + **本地 AI 截图记账** +
 **无障碍自动记账（只读、确认才入账）** + 微信/支付宝账单文件导入（xlsx / CSV）+ 导出备份恢复。
 
+> v0.7.1 修补：小米/澎湃系统会在 App 退到后台后把进程冻结，导致无障碍服务收不到付款事件（实测付款没反应）——
+> 现在自动记账开启时会挂一条低优先级常驻通知「自动记账运行中」把服务抬成前台（关掉开关立即消失）。
+> 
 > v0.7.0 变化：
 > - **修复截图识别不了**：LiteRT-LM 的 GPU/OpenCL 后端在真机上“能跑但输出乱码/数值全错”，
 >   旧代码只在抛异常时才回退 CPU。现在本地模型默认走 CPU/4 线程（真机实测整张详情截图约 9.4 秒）。
@@ -21,7 +24,7 @@
 
 **推荐方式**：到 [GitHub Releases](https://github.com/JuiceClaire/tiegongji/releases/latest) 下载两个文件：
 
-1. `tiegongji88-v0.7.0-arm64.apk`（约 74 MiB，内置离线中文 OCR 模型）
+1. `tiegongji88-v0.7.1-arm64.apk`（约 74 MiB，内置离线中文 OCR 模型）
 2. `Qwen3.5-0.8B_mixed48_h1024.litertlm`（约 464 MiB，本地 AI 模型，SHA-256 见 Release 说明）
 
 先安装 APK，再打开 App：
@@ -38,7 +41,7 @@
 **数据线安装**
 
 ```
-adb install -r tiegongji88-v0.7.0-arm64.apk
+adb install -r tiegongji88-v0.7.1-arm64.apk
 ```
 
 ---

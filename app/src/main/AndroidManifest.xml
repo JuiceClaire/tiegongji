@@ -23,8 +23,14 @@
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
+    <!--
+      自动记账保活（v0.7.1）：无障碍服务 + 总开关同时开启时，用一条低优先级常驻通知把进程抬成前台服务。
+      原因（真机实测）：小米/澎湃会把后台的 88铁公鸡 冻结（GreezeManager），收不到微信/支付宝的无障碍事件，
+      所以必须前台保活。只在自动记账开启时才有这条通知。
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- LiteRT 的传递依赖可能带入这些权限；本地推理不需要，显式拒绝合并。 -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
@@ -72,6 +78,7 @@
         <service
             android:name=".autobook.service.PaymentAutoBookService"
             android:exported="false"
+            android:foregroundServiceType="specialUse"
             android:label="@string/autobook_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
@@ -80,6 +87,9 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="auto_bookkeeping_keepalive" />
         </service>
 
     </application>

@@ -7,8 +7,8 @@
 
 **一句话**：给自己用的纯离线安卓记账 App——手动记账 + 统计 + 预算 + **本地 AI 截图记账** + **无障碍自动记账（只读、确认才入账）** + 导出备份恢复 + 微信/支付宝账单导入，**全程无 INTERNET 权限，账单数据不出手机**。
 
-- 当前版本：**v0.7.0（versionCode 8）**，以 `app/build.gradle.kts` 为准。
-- 发布包：`dist/88铁公鸡-v0.7.0-arm64.apk`（约 77.98 MB；SHA-256 见 `research/release_notes_v0.7.0.md`）。对外分发走 GitHub Releases，`dist/` 不进 git。
+- 当前版本：**v0.7.1（versionCode 9）**，以 `app/build.gradle.kts` 为准。
+- 发布包：`dist/88铁公鸡-v0.7.1-arm64.apk`（约 77.98 MB；SHA-256 见 `research/release_notes_v0.7.1.md`）。对外分发走 GitHub Releases，`dist/` 不进 git。
 - 本地 AI 模型：**Qwen3.5-0.8B mixed48**（`Qwen3.5-0.8B_mixed48_h1024.litertlm`，486,539,264 字节，Apache-2.0），不随 APK 打包，用户通过 SAF 导入一次；GitHub Release 同时附模型文件。
 - v0.7.0 关键变化：
   - **截图识别修复**：真机实测 LiteRT-LM GPU/OpenCL 后端在骁龙 7+ Gen2 上“能跑但输出乱码/数值全错”；`LocalAiEngine` 默认改 **CPU/4 线程**（真机整张详情截图约 9.4 秒），GPU 只在 debug 探针 `enableGpuExperiment()` 里可开；
@@ -148,6 +148,8 @@ $env:JAVA_HOME = "D:\Program Files\Java\jdk-17.0.4"
 9. **`seedCategories` 必须串行**：建库回调与 App 启动会并发调用，v0.6.0 因此插了两份 18 个内置分类（真机 DB 实锤）；已加 Mutex + `repairDuplicateBuiltInCategories`。新增启动期 seed 也要幂等。
 10. **改 Entity 前先 bump `@Database(version=...)`**：否则 KSP 会用新实体覆盖旧版本 schema JSON（本次 2.json 被覆盖过一次，已从 git 恢复）。
 11. **MIUI 上 `adb shell uiautomator dump` 会把已开启的无障碍服务全量关掉再恢复**：用 adb 验收自动记账时别在服务运行期间 dump（用 `screencap` 截图看界面）。
+
+12. **MIUI 会冻结后台进程（GreezeManager），无障碍事件随之断供**：实测切桌面约 1 分钟后 App 被冻结、付款时收不到事件。v0.7.1 起无障碍服务在总开关打开时 startForeground（specialUse，低优先级常驻通知）；别删 FOREGROUND_SERVICE / FOREGROUND_SERVICE_SPECIAL_USE 权限与 service 的 foregroundServiceType。
 
 ## 7. 发布流程
 

@@ -30,6 +30,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tiegongji88.autobook.runtime.AutoBookPermissions
 import com.tiegongji88.autobook.runtime.AutoBookPrefs
+import com.tiegongji88.autobook.service.PaymentAutoBookService
 import com.tiegongji88.ui.theme.ExpenseRed
 import com.tiegongji88.ui.theme.IncomeGreen
 
@@ -63,6 +64,8 @@ fun AutoBookCard(onMessage: (String) -> Unit) {
     fun activate() {
         prefs.enabled = true
         tick++
+        // 立刻把无障碍服务抬成前台（常驻通知），避免退到微信/支付宝后被系统冻结
+        PaymentAutoBookService.requestSync()
         when {
             !AutoBookPermissions.isAccessibilityEnabled(context) ->
                 onMessage("自动记账已打开：还要到系统「无障碍」里开启「88铁公鸡 自动记账」")
@@ -99,6 +102,7 @@ fun AutoBookCard(onMessage: (String) -> Unit) {
                         } else {
                             prefs.enabled = false
                             tick++
+                            PaymentAutoBookService.requestSync()
                             onMessage("自动记账已关闭")
                         }
                     },
@@ -158,7 +162,9 @@ fun AutoBookCard(onMessage: (String) -> Unit) {
                 )
             }
             Text(
-                "提示：小米/澎湃系统若提示「受限设置」，请先到 应用信息 → 右上角菜单 → 允许受限设置，再回来开启无障碍服务。" +
+                "提示：小米/澎湃系统若提示「受限设置」，请先到 应用信息 → 右上角菜单 → 允许受限设置，再回来开启无障碍服务；" +
+                    "并把省电策略设为「无限制」、允许「自启动」、在最近任务里锁定本 App——否则系统会把后台进程冻结，收不到付款事件。" +
+                    "开启期间顶部会有一条「自动记账运行中」的常驻通知（用来防止冻结，关掉开关就消失）。" +
                     "没有悬浮窗权限时不会弹窗，草稿会留在首页「待确认」里等你确认。",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

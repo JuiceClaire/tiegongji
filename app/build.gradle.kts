@@ -15,8 +15,8 @@ android {
         applicationId = "com.tiegongji88"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.7.1"
     }
 
     // 只保留中文资源，砍掉上百种语言

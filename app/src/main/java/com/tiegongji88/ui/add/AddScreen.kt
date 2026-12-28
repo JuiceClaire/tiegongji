@@ -275,7 +275,7 @@ fun DraftsScreen(
             }
         }
         Text(
-            "下面都是没入账的草稿。旧版自动通道可能留下误判，可以直接清空；" +
+            "下面都是没入账的草稿（自动记账 / 截图识别），金额、商户、分类都能改；" +
                 "确认前不会扣钱、不会算进收支。",
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -339,6 +339,13 @@ private fun DraftCard(
                 )
                 Text(
                     Dates.formatDay(Dates.fromEpochMillis(draft.occurredAt)),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (draft.accountHint.isNotBlank()) {
+                Text(
+                    "付款方式：" + draft.accountHint,
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -440,7 +447,8 @@ private fun DraftCard(
 
 private fun sourceLabel(draft: com.tiegongji88.data.db.DraftEntity): String = when (draft.source.name) {
     "OCR" -> "截图 AI"
-    "ACCESSIBILITY", "NOTIFICATION" -> "旧版自动（可能误判）"
+    "ACCESSIBILITY" -> "自动记账"
+    "NOTIFICATION" -> "自动记账（通知）"
     "MANUAL" -> "手动"
     "IMPORT" -> "导入"
     else -> draft.source.name

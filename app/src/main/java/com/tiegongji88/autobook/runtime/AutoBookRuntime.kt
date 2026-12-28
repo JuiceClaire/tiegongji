@@ -189,6 +189,7 @@ class AutoBookRuntime(
                 occurredAt = d.occurredAt,
                 categoryId = d.suggestedCategoryId,
                 sceneLabel = sceneLabelOf(d.scene),
+                accountHint = d.accountHint,
             )
         }
         val shown = withContext(Dispatchers.Main) {

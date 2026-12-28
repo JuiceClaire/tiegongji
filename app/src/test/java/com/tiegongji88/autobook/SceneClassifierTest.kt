@@ -79,4 +79,10 @@ class SceneClassifierTest {
         )
         assertNull(SceneClassifier.classify(ALIPAY_PKG, text))
     }
+
+    @Test
+    fun `真实支付宝支付成功结果页原文命中支付宝付款`() {
+        // 2026-12-28 22:01 真机支付宝支付成功页的真实文本结构（已脱敏）
+        assertEquals(SceneType.ALIPAY_PAY, sceneOf("alipay_pay_result.txt", ALIPAY_PKG))
+    }
 }

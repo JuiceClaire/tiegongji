@@ -38,6 +38,8 @@ data class OverlayItem(
     val occurredAt: Long,
     val categoryId: Long?,
     val sceneLabel: String,
+    /** 付款方式提示（如「广发银行储蓄卡(1105)」），显示在标题行里，只读 */
+    val accountHint: String = "",
 )
 
 /** 用户点“确认入账”时，每一条勾选并校验通过的草稿。 */
@@ -117,8 +119,12 @@ object OverlayController {
             val note = rowView.findViewById<EditText>(R.id.draft_note)
 
             val kindLabel = if (item.kind == TxnKind.EXPENSE) "支出" else "收入"
-            header.text = listOf(item.sceneLabel, kindLabel, timeFormat.format(Date(item.occurredAt)))
-                .filter { it.isNotBlank() }
+            header.text = listOf(
+                item.sceneLabel,
+                kindLabel,
+                timeFormat.format(Date(item.occurredAt)),
+                item.accountHint,
+            ).filter { it.isNotBlank() }
                 .joinToString(" · ")
             amount.setText(Money.formatCents(item.amountCents))
             merchant.setText(item.merchant)

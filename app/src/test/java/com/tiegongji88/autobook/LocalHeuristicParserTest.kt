@@ -142,4 +142,25 @@ class LocalHeuristicParserTest {
         assertEquals("其他", drafts[0].categoryName)
         assertEquals("某商户", drafts[0].merchant)
     }
+
+    @Test
+    fun `真实支付宝支付结果页 商户 分类 付款方式`() = runTest {
+        // 2026-12-28 22:01 真机原文：店名是无标签的独立一行；付款方式和值分两行
+        val lines = loadFixture("alipay_pay_result.txt").split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        val text = com.tiegongji88.autobook.core.TextSanitizer.sanitize(linesToNodes(lines))
+        val drafts = parseOne(text, SceneType.ALIPAY_PAY, Platform.ALIPAY)
+        assertEquals(1, drafts.size)
+        assertEquals(100L, drafts[0].amountCents)
+        assertEquals("帆芯电子", drafts[0].merchant)
+        assertEquals("购物", drafts[0].categoryName)
+        assertEquals("广发银行储蓄卡(1105)", drafts[0].accountHint)
+        assertEquals(TxnKind.EXPENSE, drafts[0].kind)
+    }
+
+    @Test
+    fun `付款方式不会再被误当商户名`() = runTest {
+        val drafts = parseOne("支付成功\n¥1.00\n付款方式\n广发银行储蓄卡(1105)", SceneType.ALIPAY_PAY, Platform.ALIPAY)
+        assertEquals("", drafts[0].merchant)
+        assertEquals("广发银行储蓄卡(1105)", drafts[0].accountHint)
+    }
 }

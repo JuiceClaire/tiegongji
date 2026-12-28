@@ -1,4 +1,4 @@
-package com.tiegongji88.autobook
+﻿package com.tiegongji88.autobook
 
 import com.tiegongji88.autobook.model.ParseMode
 import com.tiegongji88.autobook.model.ParseRequest
@@ -131,5 +131,15 @@ class LocalHeuristicParserTest {
     fun `mode 恒为 LOCAL`() = runTest {
         val result = parser.parse(request("转账成功\n¥25.80", SceneType.WECHAT_TRANSFER_OUT, Platform.WECHAT))
         assertEquals(ParseMode.LOCAL, result.mode)
+    }
+
+    @Test
+    fun `支付宝付款场景 支出 其他分类`() = runTest {
+        val drafts = parseOne("支付成功\n¥0.01\n收款方 某商户\n付款方式 余额", SceneType.ALIPAY_PAY, Platform.ALIPAY)
+        assertEquals(1, drafts.size)
+        assertEquals(1L, drafts[0].amountCents)
+        assertEquals(TxnKind.EXPENSE, drafts[0].kind)
+        assertEquals("其他", drafts[0].categoryName)
+        assertEquals("某商户", drafts[0].merchant)
     }
 }

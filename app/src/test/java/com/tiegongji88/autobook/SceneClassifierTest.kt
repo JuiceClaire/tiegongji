@@ -60,4 +60,23 @@ class SceneClassifierTest {
         val text = TextSanitizer.sanitize(linesToNodes(listOf("收款成功", "红包已领取", "¥8.88")))
         assertEquals(SceneType.WECHAT_RED_PACKET_RECEIVE, SceneClassifier.classify(WECHAT_PKG, text))
     }
+
+    @Test
+    fun `支付宝付款场景 v0_7_2 扩展`() {
+        assertEquals(SceneType.ALIPAY_PAY, sceneOf("alipay_pay.txt", ALIPAY_PKG))
+    }
+
+    @Test
+    fun `微信付款场景 v0_7_2 扩展`() {
+        assertEquals(SceneType.WECHAT_PAY, sceneOf("wechat_pay.txt", WECHAT_PKG))
+    }
+
+    @Test
+    fun `支付宝账单详情页不误触付款场景`() {
+        // 翻旧账单时（当前状态/交易单号 在屏幕上）不能被当成新的付款
+        val text = TextSanitizer.sanitize(
+            linesToNodes(listOf("扫二维码付款-给某人", "-12.00", "当前状态", "支付成功", "交易单号", "123456"))
+        )
+        assertNull(SceneClassifier.classify(ALIPAY_PKG, text))
+    }
 }

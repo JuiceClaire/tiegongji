@@ -1,4 +1,4 @@
-package com.tiegongji88.autobook
+﻿package com.tiegongji88.autobook
 
 import com.tiegongji88.autobook.core.AutoBookPipeline
 import com.tiegongji88.autobook.core.InMemoryDedupStore
@@ -162,8 +162,9 @@ class AutoBookPipelineTest {
     @Test
     fun `场景未识别返回SCENE_UNKNOWN且不调用解析`() = runTest {
         val parser = FakeParser(localResult())
-        // 「交易成功」是强信号能过页面判定，但不在任何场景规则里
-        val page = PageSnapshot(WECHAT_PKG, null, linesToNodes(listOf("交易成功", "¥10.00", "来自 系统消息")), 1L)
+        // 「转账说明」+ 金额能过页面判定（2 个弱信号），但不在任何场景规则里
+        // （v0.7.2 起「交易成功」命中新增的 WECHAT_PAY 扩展场景，这里换一段仍应 SCENE_UNKNOWN 的文案）
+        val page = PageSnapshot(WECHAT_PKG, null, linesToNodes(listOf("转账说明", "¥10.00", "来自 系统消息")), 1L)
         val result = pipeline(parser = parser).process(page)
         assertEquals(PipelineResult.Ignored(AutoBookReason.SCENE_UNKNOWN), result)
         assertEquals(0, parser.calls)

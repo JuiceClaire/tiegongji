@@ -1,4 +1,4 @@
-package com.tiegongji88.autobook.model
+﻿package com.tiegongji88.autobook.model
 
 import com.tiegongji88.data.model.TxnKind
 
@@ -29,7 +29,12 @@ data class PageSnapshot(
 /** 平台。包名映射写死在这里，与 RuleConfig.allowedPackages 的默认值保持一致。 */
 enum class Platform { WECHAT, ALIPAY }
 
-/** 7 种已确认场景。direction/label 直接由场景决定，解析层不允许擅自改方向。 */
+/**
+ * 场景枚举。前 7 个是文档确认的基线场景；
+ * v0.7.2 追加 ALIPAY_PAY / WECHAT_PAY 两个「普通消费付款」扩展场景
+ * （用户真实用支付宝扫码/收银台付款，基线 7 场景覆盖不到，实测付款成功页判成 SCENE_UNKNOWN）。
+ * direction/label 直接由场景决定，解析层不允许擅自改方向。
+ */
 enum class SceneType(val platform: Platform, val direction: TxnKind, val label: String) {
     WECHAT_TRANSFER_OUT(Platform.WECHAT, TxnKind.EXPENSE, "微信转出"),
     WECHAT_RECEIVE(Platform.WECHAT, TxnKind.INCOME, "微信收款"),
@@ -38,6 +43,8 @@ enum class SceneType(val platform: Platform, val direction: TxnKind, val label: 
     ALIPAY_RED_PACKET_SEND(Platform.ALIPAY, TxnKind.EXPENSE, "支付宝发红包"),
     ALIPAY_RED_PACKET_RECEIVE(Platform.ALIPAY, TxnKind.INCOME, "支付宝收红包"),
     ALIPAY_RECEIVE(Platform.ALIPAY, TxnKind.INCOME, "支付宝收款"),
+    ALIPAY_PAY(Platform.ALIPAY, TxnKind.EXPENSE, "支付宝付款"),
+    WECHAT_PAY(Platform.WECHAT, TxnKind.EXPENSE, "微信付款"),
 }
 
 /**
@@ -160,6 +167,26 @@ data class SceneRuleSet(val rules: List<SceneRule>) {
                 SceneRule(
                     SceneType.ALIPAY_RECEIVE,
                     requiredAny = listOf("收款成功", "已收款", "到账", "收钱码", "已存入余额"),
+                ),
+                // ---------- v0.7.2 扩展：普通消费/付款（排在 7 场景之后，不抢收款/红包/转账） ----------
+                // 只在「支付成功」类结果页命中；显式排除账单详情页（当前状态/交易单号/账单服务…），
+                // 免得用户翻旧账单时又被弹一次确认窗。
+                SceneRule(
+                    SceneType.ALIPAY_PAY,
+                    requiredAny = listOf("支付成功", "付款成功", "交易成功", "支付完成", "付款完成", "已支付", "已付款"),
+                    excluded = listOf(
+                        "收款成功", "已收款", "收款到账", "已存入余额", "二维码收款", "收钱码", "红包",
+                        "当前状态", "交易单号", "转账单号", "账单服务", "申请电子凭证",
+                    ),
+                ),
+                SceneRule(
+                    SceneType.WECHAT_PAY,
+                    requiredAny = listOf("支付成功", "付款成功", "交易成功", "支付完成", "付款完成", "已支付", "已付款"),
+                    excluded = listOf(
+                        "收款成功", "已收款", "收款到账", "已存入余额", "已存入零钱", "二维码收款", "红包",
+                        "转账成功", "已转账", "转账给",
+                        "当前状态", "交易单号", "转账单号", "账单服务", "申请电子凭证",
+                    ),
                 ),
             )
         )

@@ -4,6 +4,7 @@ import android.content.Context
 import com.tiegongji88.BuildConfig
 import com.tiegongji88.auto.BudgetNotifier
 import com.tiegongji88.autobook.core.AutoBookPipeline
+import com.tiegongji88.autobook.model.AutoBookReason
 import com.tiegongji88.autobook.model.Clock
 import com.tiegongji88.autobook.model.ConfigProvider
 import com.tiegongji88.autobook.model.PageSnapshot
@@ -83,15 +84,24 @@ class AutoBookRuntime(
         when (result) {
             is PipelineResult.Ignored -> {
                 AutoBookEventLog.add(page.packageName, result.reason.name, elapsedMs = result.elapsedMs)
-                DiagLog.log(
-                    "autobook",
-                    "ignored",
-                    mapOf(
-                        "reason" to result.reason.name,
-                        "package" to page.packageName,
-                        "durationMs" to result.elapsedMs,
-                    ),
+                val details = mutableMapOf<String, Any?>(
+                    "reason" to result.reason.name,
+                    "package" to page.packageName,
+                    "durationMs" to result.elapsedMs,
                 )
+                // 被忽略时补几个“不含正文”的布尔/长度特征（排障用，不泄露内容）：
+                // 下次再遇到分类不上，能立刻知道是“没文字”还是“有文字但没命中关键词”。
+                if (result.reason == AutoBookReason.SCENE_UNKNOWN ||
+                    result.reason == AutoBookReason.NOT_PAYMENT_PAGE ||
+                    result.reason == AutoBookReason.PARSE_EMPTY
+                ) {
+                    val t = com.tiegongji88.autobook.core.TextSanitizer.sanitize(page.nodes, rules)
+                    details["length"] = t.length
+                    details["payOk"] = t.contains("支付成功") || t.contains("付款成功") || t.contains("交易成功")
+                    details["yuan"] = t.contains("¥") || t.contains("￥")
+                    details["okWord"] = t.contains("成功")
+                }
+                DiagLog.log("autobook", "ignored", details)
             }
 
             is PipelineResult.Success -> onSuccess(result)

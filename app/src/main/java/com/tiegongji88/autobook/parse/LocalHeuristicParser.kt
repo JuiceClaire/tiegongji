@@ -1,4 +1,4 @@
-package com.tiegongji88.autobook.parse
+﻿package com.tiegongji88.autobook.parse
 
 import com.tiegongji88.autobook.model.BillDraft
 import com.tiegongji88.autobook.model.ParseMode
@@ -77,7 +77,9 @@ class LocalHeuristicParser : BillParser {
         null
     }
 
-    private val merchantRegex = Regex("^\\s*(收款方|付款方|商户|转账给|转给)\\s*[:：]?\\s*(\\S.*)$")
+    private val merchantRegex = Regex(
+        "^\\s*(收款方名称|收款方|收款人|付款方|商户名称|商户全称|商户|商家|转账给|转给|付款给|商品说明|商品)\\s*[:：]?\\s*(\\S.*)$"
+    )
     private fun extractMerchant(text: String): String {
         for (line in text.lines()) {
             val m = merchantRegex.matchEntire(line) ?: continue
@@ -106,6 +108,8 @@ class LocalHeuristicParser : BillParser {
         SceneType.ALIPAY_RED_PACKET_SEND,
         SceneType.ALIPAY_RED_PACKET_RECEIVE,
         -> "红包"
+        // 消费/付款：保守给「其他」，让用户在确认窗里自己选准确分类
+        SceneType.ALIPAY_PAY, SceneType.WECHAT_PAY -> "其他"
     }
 
     companion object {

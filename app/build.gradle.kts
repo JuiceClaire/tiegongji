@@ -15,8 +15,8 @@ android {
         applicationId = "com.tiegongji88"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.5.1"
+        versionCode = 7
+        versionName = "0.6.0"
     }
 
     // 只保留中文资源，砍掉上百种语言
@@ -123,6 +123,14 @@ dependencies {
     // 截图识字：PP-OCRv4 mobile 三件套（模型内置 assets，约 16MB）+ ONNX Runtime 推理。
     // 引擎移植自拾账（MIT），识别质量比 ML Kit 中文好一档（小字/负号/店名）。纯离线。
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+
+    // 本地文本大模型：Qwen3.5-0.8B_mixed48_h1024.litertlm 由用户通过系统文件选择器导入，不联网。
+    // 0.21.0 的 AAR manifest 声明 minSdk 24，与本项目 minSdk 26 兼容。
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0") {
+        // 我们加载本地导入的 .litertlm，不使用 Play AI 动态投递。
+        // 排掉 ai-delivery 可避免把 play-services / WorkManager / 前台服务权限带进纯离线 APK。
+        exclude(group = "com.google.android.play", module = "ai-delivery")
+    }
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 

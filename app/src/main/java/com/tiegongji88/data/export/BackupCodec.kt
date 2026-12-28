@@ -1,4 +1,4 @@
-package com.tiegongji88.data.export
+﻿package com.tiegongji88.data.export
 
 import com.tiegongji88.data.db.BudgetEntity
 import com.tiegongji88.data.db.CategoryEntity
@@ -52,6 +52,8 @@ object BackupCodec {
                         put("occurredAt", t.occurredAt)
                         put("note", t.note)
                         put("merchant", t.merchant)
+
+                        put("merchantLegal", t.merchantLegal)
                         put("source", t.source.name)
                         put("createdAt", t.createdAt)
                         put("fingerprint", t.fingerprint ?: JSONObject.NULL)
@@ -108,6 +110,8 @@ object BackupCodec {
                     occurredAt = o.getLong("occurredAt"),
                     note = o.optString("note", ""),
                     merchant = o.optString("merchant", ""),
+
+                    merchantLegal = o.optString("merchantLegal", ""),
                     source = runCatching { TxnSource.valueOf(o.optString("source", "IMPORT")) }
                         .getOrDefault(TxnSource.IMPORT),
                     createdAt = o.optLong("createdAt", o.getLong("occurredAt")),

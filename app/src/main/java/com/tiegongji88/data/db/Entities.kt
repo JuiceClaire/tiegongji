@@ -1,4 +1,4 @@
-package com.tiegongji88.data.db
+﻿package com.tiegongji88.data.db
 
 import androidx.room.Entity
 import androidx.room.Index
@@ -24,6 +24,8 @@ data class TxnEntity(
     val createdAt: Long,
     /** 自动抓取的防重复指纹；手填为 null。同一指纹只允许入账一次。 */
     val fingerprint: String? = null,
+    /** 官方「收款方全称/商户全称」；页面没写就为空。 */
+    val merchantLegal: String = "",
 )
 
 /** 自动抓到、还没确认的草稿。你点确认才会变成 txn。 */
@@ -46,8 +48,10 @@ data class DraftEntity(
     val fingerprint: String,
     /** 抓到的原始文字，方便你核对，也方便我排查规则。 */
     val rawText: String = "",
-    /** 本地规则没认出来时为 true，界面上会提示"要不要云端帮忙"。 */
+    /** 本地 AI 没把握/证据校验未通过时为 true，界面提示人工核对；字段名为兼容旧数据库保留。 */
     val needsCloudHelp: Boolean = false,
+    /** 官方商户全称，和展示店名分开保存。 */
+    val merchantLegal: String = "",
 )
 
 @Entity(tableName = "category")

@@ -1,4 +1,4 @@
-package com.tiegongji88.data.db
+﻿package com.tiegongji88.data.db
 
 import androidx.room.Dao
 import androidx.room.Delete
@@ -104,6 +104,10 @@ interface DraftDao {
 
     @Query("SELECT COUNT(*) FROM draft")
     suspend fun count(): Int
+
+    /** 用户明确点“清空待确认”时才会调用；不会删除已入账的 txn。 */
+    @Query("DELETE FROM draft")
+    suspend fun deleteAll()
 }
 
 @Dao

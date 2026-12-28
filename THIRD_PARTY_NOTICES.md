@@ -1,4 +1,4 @@
-# Third-Party Notices
+﻿# Third-Party Notices
 
 本项目（88铁公鸡）包含以下第三方开源代码/模型。
 
@@ -6,21 +6,13 @@
 
 来源：https://github.com/p-nickzhang-q/photo-ledger （本地参考副本：拾账 · Photo Ledger）
 
-移植的文件（改包名/适配，逻辑见各文件头部注释）：
+当前保留的移植文件（改包名/适配，逻辑见文件头部注释）：
 
 - `app/src/main/java/com/tiegongji88/auto/ocr/OcrEngine.kt`
   （原 `app/src/main/java/io/github/pnickzhangq/photoledger/ocr/OcrEngine.kt`）
-- `app/src/main/java/com/tiegongji88/auto/parse/OcrPostProcessor.kt`
-- `app/src/main/java/com/tiegongji88/auto/parse/Draft.kt`
-- `app/src/main/java/com/tiegongji88/auto/parse/DraftNormalizer.kt`
-- `app/src/main/java/com/tiegongji88/auto/parse/RulesFastPath.kt`
-- `app/src/main/java/com/tiegongji88/auto/parse/MerchantMatcher.kt`
-- `app/src/main/java/com/tiegongji88/auto/parse/DefaultMerchants.kt`
-- `app/src/test/java/com/tiegongji88/auto/parse/OcrPostProcessorTest.kt`
-- `app/src/test/java/com/tiegongji88/auto/parse/DraftNormalizerTest.kt`
-- `app/src/test/java/com/tiegongji88/auto/parse/MerchantMatcherTest.kt`
 
-未移植：LLM 相关（PromptBuilder/GrammarGenerator/LiteRT/cloud）留待后续阶段。
+旧版 `auto/parse/`（RulesFastPath 等规则解析文件）已在 v0.6.0 中移除，
+当前语义解析改由本地 LiteRT-LM 模型完成。
 
 ```
 MIT License
@@ -63,3 +55,15 @@ Apache License 2.0 全文见 https://www.apache.org/licenses/LICENSE-2.0 。
 依赖 `com.microsoft.onnxruntime:onnxruntime-android`，
 Copyright (c) Microsoft Corporation，MIT License，
 见 https://github.com/microsoft/onnxruntime 。
+
+## LiteRT-LM（Apache-2.0）
+
+依赖 `com.google.ai.edge.litertlm:litertlm-android:0.21.0`，
+用于在 Android 本机运行 `.litertlm` 模型；不接入网络。
+来源：https://github.com/google-ai-edge/LiteRT-LM
+
+## Qwen3.5-0.8B LiteRT-LM 模型（Apache-2.0）
+
+`Qwen3.5-0.8B_mixed48_h1024.litertlm` 来自 `litert-community/Qwen3.5-0.8B`
+（上游 `Qwen/Qwen3.5-0.8B`），Apache License 2.0，由用户手动导入 App 私有目录。
+来源：https://huggingface.co/litert-community/Qwen3.5-0.8B

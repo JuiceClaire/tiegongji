@@ -1,4 +1,4 @@
-package com.tiegongji88
+﻿package com.tiegongji88
 
 import android.content.Intent
 import android.os.Bundle
@@ -210,10 +210,11 @@ private fun AppRoot(
                 showDrafts -> DraftsScreen(
                     drafts = drafts,
                     categories = categories,
-                    onConfirm = { draft, catId, kind, cents, note ->
-                        vm.confirmDraft(draft, catId, kind, cents, note)
+                    onConfirm = { draft, catId, kind, cents, note, merchant, merchantLegal ->
+                        vm.confirmDraft(draft, catId, kind, cents, note, merchant, merchantLegal)
                     },
                     onDismiss = { vm.dismissDraft(it) },
+                    onClearAll = vm::clearDrafts,
                 )
 
                 editingTxn != null -> com.tiegongji88.ui.home.EditTxnScreen(

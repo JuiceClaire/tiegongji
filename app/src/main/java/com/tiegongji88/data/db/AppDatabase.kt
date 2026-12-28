@@ -1,10 +1,11 @@
-package com.tiegongji88.data.db
+﻿package com.tiegongji88.data.db
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.tiegongji88.data.model.DefaultCategories
 import com.tiegongji88.data.model.TxnKind
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
         CategoryEntity::class,
         BudgetEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -33,6 +34,14 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         private const val NAME = "tiegongji88.db"
 
+        /** v1→v2：新增官方商户全称，纯增量迁移，不破坏老账本。 */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE txn ADD COLUMN merchantLegal TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE draft ADD COLUMN merchantLegal TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase =
@@ -42,6 +51,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         private fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         // 第一次建库时把预置分类塞进去

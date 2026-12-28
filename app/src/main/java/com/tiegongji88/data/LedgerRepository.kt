@@ -1,6 +1,7 @@
-package com.tiegongji88.data
+﻿package com.tiegongji88.data
 
 import com.tiegongji88.core.Dates
+import com.tiegongji88.core.Hashing
 import com.tiegongji88.data.db.AppDatabase
 import com.tiegongji88.data.db.BudgetEntity
 import com.tiegongji88.data.db.CategoryEntity
@@ -289,47 +290,18 @@ class LedgerRepository(private val db: AppDatabase) {
 
     suspend fun dismissDraft(id: Long) = draftDao.deleteById(id)
 
-    /** 截图识别出的账单 → 草稿。返回 true 表示新建了草稿。 */
-    suspend fun offerScreenshotDraft(parsed: com.tiegongji88.auto.ScreenshotParser.Result): Boolean {
-        val now = System.currentTimeMillis()
-        val categoryId = parsed.suggestedCategoryName?.let { name ->
-            categoryDao.all().firstOrNull { it.name == name && it.kind == parsed.kind }?.id
-        }
-        val fingerprint = com.tiegongji88.auto.BillParser.fingerprint(
-            payApp = parsed.payApp,
-            kind = parsed.kind,
-            amountCents = parsed.amountCents,
-            merchant = parsed.merchant,
-            timestampMillis = now,
-        )
-        return offerDraft(
-            DraftEntity(
-                kind = parsed.kind,
-                amountCents = parsed.amountCents ?: 0L,
-                suggestedCategoryId = categoryId,
-                merchant = parsed.merchant,
-                note = "",
-                source = TxnSource.OCR,
-                payApp = parsed.payApp.label,
-                occurredAt = now,
-                createdAt = now,
-                fingerprint = fingerprint,
-                rawText = "",
-                needsCloudHelp = !parsed.confident,
-            )
-        )
-    }
+    /** 只清空未确认草稿，不动正式账目。 */
+    suspend fun clearDrafts() = draftDao.deleteAll()
 
     /**
-     * 新截图管线（PP-OCRv4 + 拾账后处理 + 卡片流解析）的多单草稿入库。
-     * 指纹 = SHA-256(图片内容哈希|方向|金额|商户|日期)，同一张图重复导入天然去重；
-     * 不同截图里的同一笔靠 confirmDraft 的指纹双保险 + 用户核对。
-     * [imageHash] 为图片字节 SHA-256（调用方算好传入）。返回新建草稿数。
+     * 截图 AI 识别出的账单 → 草稿。返回新建草稿数。
+     *
+     * 指纹已改为“图片哈希 + 槽位号”：不再把模型自由生成的金额/商户拼进指纹，
+     * 否则同一张图两次措辞稍有变化就会绕过去重。
      */
     suspend fun offerParsedDrafts(
-        drafts: List<com.tiegongji88.auto.parse.ParsedDraft>,
+        drafts: List<com.tiegongji88.ai.ParsedDraft>,
         imageHash: String,
-        payAppLabel: String,
         rawText: String,
     ): Int {
         val now = System.currentTimeMillis()
@@ -339,31 +311,26 @@ class LedgerRepository(private val db: AppDatabase) {
             val categoryId = parsed.suggestedCategoryName?.let { name ->
                 cats.firstOrNull { it.name == name && it.kind == parsed.kind }?.id
             }
-            // 解析出日期用日期的中午（避免时区边界跨天）；没有就用当下
+            // 解析出日期用日期的中午（避免时区边界跨天）；没有日期就用当下，草稿卡会标待核对
             val occurredAt = parsed.dateIso?.let { iso ->
                 runCatching { Dates.toEpochMillis(LocalDate.parse(iso)) + 12 * 3600_000L }.getOrNull()
             } ?: now
-            val fingerprint = com.tiegongji88.auto.BillParser.contentFingerprint(
-                source = "ocr:$imageHash#$index",
-                kind = parsed.kind,
-                amountCents = parsed.amountCents,
-                merchant = parsed.merchant,
-                dateIso = parsed.dateIso ?: "",
-            )
+            val fingerprint = Hashing.ocrSlotFingerprint(imageHash, index)
             val ok = offerDraft(
                 DraftEntity(
                     kind = parsed.kind,
                     amountCents = parsed.amountCents ?: 0L,
                     suggestedCategoryId = categoryId,
-                    merchant = parsed.merchant,
+                    merchant = parsed.merchant.trim(),
+                    merchantLegal = parsed.merchantLegal.trim(),
                     note = "",
                     source = TxnSource.OCR,
-                    payApp = payAppLabel,
+                    payApp = parsed.payAppLabel?.takeIf { it.isNotBlank() } ?: "未知",
                     occurredAt = occurredAt,
                     createdAt = now,
                     fingerprint = fingerprint,
-                    rawText = (parsed.sourceLines.joinToString("\n").ifBlank { rawText }).take(800),
-                    needsCloudHelp = parsed.needsReview || parsed.amountCents == null,
+                    rawText = (parsed.sourceLines.joinToString("\n").ifBlank { rawText }).take(1200),
+                    needsCloudHelp = parsed.needsReview || parsed.amountCents == null || parsed.suggestedCategoryName == null,
                 )
             )
             if (ok) created++
@@ -389,6 +356,8 @@ class LedgerRepository(private val db: AppDatabase) {
         categoryId: Long,
         date: LocalDate,
         note: String,
+        merchant: String,
+        merchantLegal: String = "",
     ): ConfirmResult {
         if (amountCents <= 0) return ConfirmResult.NeedAmount
         val draft = draftDao.byId(draftId) ?: return ConfirmResult.Duplicate
@@ -404,7 +373,8 @@ class LedgerRepository(private val db: AppDatabase) {
                 categoryId = categoryId,
                 occurredAt = Dates.toEpochMillis(date),
                 note = note.trim(),
-                merchant = draft.merchant,
+                merchant = merchant.trim(),
+                merchantLegal = merchantLegal.trim(),
                 source = draft.source,
                 createdAt = System.currentTimeMillis(),
                 fingerprint = draft.fingerprint,

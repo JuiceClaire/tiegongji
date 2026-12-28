@@ -1,4 +1,4 @@
-package com.tiegongji88.ui
+﻿package com.tiegongji88.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -12,6 +12,7 @@ import com.tiegongji88.data.db.CategoryEntity
 import com.tiegongji88.data.db.DraftEntity
 import com.tiegongji88.data.db.TxnEntity
 import com.tiegongji88.data.model.TxnKind
+import com.tiegongji88.auto.BudgetNotifier
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -103,7 +104,15 @@ class LedgerViewModel(
         }
     }
 
-    fun confirmDraft(draft: DraftEntity, categoryId: Long, kind: TxnKind, amountCents: Long, note: String) {
+    fun confirmDraft(
+        draft: DraftEntity,
+        categoryId: Long,
+        kind: TxnKind,
+        amountCents: Long,
+        note: String,
+        merchant: String,
+        merchantLegal: String,
+    ) {
         viewModelScope.launch {
             val date = Dates.fromEpochMillis(draft.occurredAt)
             when (
@@ -114,6 +123,8 @@ class LedgerViewModel(
                     categoryId = categoryId,
                     date = date,
                     note = note,
+                    merchant = merchant,
+                    merchantLegal = merchantLegal,
                 )
             ) {
                 is LedgerRepository.ConfirmResult.Confirmed -> {
@@ -134,7 +145,7 @@ class LedgerViewModel(
         // 只查支出方向的月份；收入入账不会推高预算进度，但查一遍也无害（无警告即返回）
         val due = runCatching { repo.budgetWarningsDue(month) }.getOrNull() ?: return
         due.forEach { warning ->
-            com.tiegongji88.auto.DraftNotifier.notifyBudgetWarning(ctx, warning)
+            com.tiegongji88.auto.BudgetNotifier.notifyBudgetWarning(ctx, warning)
             repo.markBudgetWarned(warning.budgetId, warning.newWarned80, warning.newWarned100)
         }
     }
@@ -143,6 +154,13 @@ class LedgerViewModel(
         viewModelScope.launch {
             repo.dismissDraft(id)
             say("已忽略")
+        }
+    }
+
+    fun clearDrafts() {
+        viewModelScope.launch {
+            repo.clearDrafts()
+            say("待确认已清空")
         }
     }
 

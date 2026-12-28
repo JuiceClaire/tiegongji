@@ -1,4 +1,4 @@
-package com.tiegongji88.ui.add
+﻿package com.tiegongji88.ui.add
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,6 +91,7 @@ fun AddScreen(
     ) {
         ScreenshotCard(
             repo = repo,
+            categories = categories,
             onMessage = onMessage,
             onDraftCreated = onDraftCreated,
             sharedImageUri = sharedImageUri,
@@ -224,14 +225,17 @@ fun AddScreen(
     }
 }
 
-/** 待确认草稿列表：自动抓到的账单在这里核对。 */
+/** 待确认草稿列表：本地 AI 识别结果在这里由用户最后核对。 */
 @Composable
 fun DraftsScreen(
     drafts: List<com.tiegongji88.data.db.DraftEntity>,
     categories: List<CategoryEntity>,
-    onConfirm: (com.tiegongji88.data.db.DraftEntity, Long, TxnKind, Long, String) -> Unit,
+    onConfirm: (com.tiegongji88.data.db.DraftEntity, Long, TxnKind, Long, String, String, String) -> Unit,
     onDismiss: (Long) -> Unit,
+    onClearAll: () -> Unit = {},
 ) {
+    var showClearDialog by remember { mutableStateOf(false) }
+
     if (drafts.isEmpty()) {
         Column(
             Modifier
@@ -245,7 +249,7 @@ fun DraftsScreen(
             Text("没有待确认的账单", fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(6.dp))
             Text(
-                "打开自动记账后，付完钱这里会出现草稿",
+                "用「记一笔」里的截图记账，本地 AI 识别后会出现在这里",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -260,11 +264,43 @@ fun DraftsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("${drafts.size} 笔待确认", fontWeight = FontWeight.SemiBold)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("${drafts.size} 笔待确认", fontWeight = FontWeight.SemiBold)
+            androidx.compose.material3.TextButton(onClick = { showClearDialog = true }) {
+                Text("清空全部待确认", fontSize = 12.sp)
+            }
+        }
+        Text(
+            "下面都是没入账的草稿。旧版自动通道可能留下误判，可以直接清空；" +
+                "确认前不会扣钱、不会算进收支。",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         drafts.forEach { draft ->
             DraftCard(draft, categories, onConfirm, onDismiss)
         }
         Spacer(Modifier.height(72.dp))
+    }
+
+    if (showClearDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text("清空全部待确认？") },
+            text = { Text("只删除还没确认的草稿（包括旧版自动记账留下的误判），已经入账的账单不会被删除。") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    showClearDialog = false
+                    onClearAll()
+                }) { Text("清空", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showClearDialog = false }) { Text("取消") }
+            },
+        )
     }
 }
 
@@ -272,21 +308,21 @@ fun DraftsScreen(
 private fun DraftCard(
     draft: com.tiegongji88.data.db.DraftEntity,
     categories: List<CategoryEntity>,
-    onConfirm: (com.tiegongji88.data.db.DraftEntity, Long, TxnKind, Long, String) -> Unit,
+    onConfirm: (com.tiegongji88.data.db.DraftEntity, Long, TxnKind, Long, String, String, String) -> Unit,
     onDismiss: (Long) -> Unit,
 ) {
-    // 收支方向可改：改 kind 后分类候选联动，确认时用用户改后的 kind
     var kind by remember(draft.id) { mutableStateOf(draft.kind) }
     val candidates = categories.filter { it.kind == kind }
     var pickedId by remember(draft.id) {
         mutableStateOf(draft.suggestedCategoryId ?: candidates.firstOrNull()?.id)
     }
-    // 切方向后选中的分类不在新候选里 → 落到新候选第一个
     val effectiveId = pickedId?.takeIf { id -> candidates.any { it.id == id } }
         ?: candidates.firstOrNull()?.id
     var amountText by remember(draft.id) {
         mutableStateOf(if (draft.amountCents > 0) Money.formatCents(draft.amountCents) else "")
     }
+    var merchantText by remember(draft.id) { mutableStateOf(draft.merchant) }
+    var merchantLegalText by remember(draft.id) { mutableStateOf(draft.merchantLegal) }
     var note by remember(draft.id) { mutableStateOf(draft.note) }
     var rawExpanded by remember(draft.id) { mutableStateOf(false) }
 
@@ -297,7 +333,7 @@ private fun DraftCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    draft.payApp.ifBlank { "自动抓取" },
+                    (draft.payApp.ifBlank { "未知" }) + " · " + sourceLabel(draft),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -307,10 +343,20 @@ private fun DraftCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (draft.merchant.isNotBlank()) {
-                Text(draft.merchant, fontWeight = FontWeight.Medium)
-            }
-            // 收支方向切换
+            OutlinedTextField(
+                value = merchantText,
+                onValueChange = { merchantText = it.take(40) },
+                label = { Text("店铺/商家（展示名）") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = merchantLegalText,
+                onValueChange = { merchantLegalText = it.take(60) },
+                label = { Text("商户全称（选填）") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(TxnKind.EXPENSE to "支出", TxnKind.INCOME to "收入").forEach { (k, label) ->
                     FilterChip(
@@ -322,7 +368,7 @@ private fun DraftCard(
             }
             OutlinedTextField(
                 value = amountText,
-                onValueChange = { amountText = it.filter { c -> c.isDigit() || c == '.' }.take(12) },
+                onValueChange = { it.filter { c -> c.isDigit() || c == '.' }.take(12).let { v -> amountText = v } },
                 label = { Text(if (draft.amountCents <= 0) "金额（待填）" else "金额") },
                 placeholder = { Text("0.00") },
                 prefix = { Text("¥ ") },
@@ -331,7 +377,6 @@ private fun DraftCard(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
-            // 分类全显（不 take(8)），FlowRow 自动换行
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -353,12 +398,11 @@ private fun DraftCard(
             )
             if (draft.needsCloudHelp) {
                 Text(
-                    "本地规则没完全认出来，金额和分类请核对一下",
+                    "本地 AI 标了待核对项：请确认金额、商户和分类。",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.tertiary,
                 )
             }
-            // 原始 OCR/读屏文本：折叠可展开，方便核对与排查
             if (draft.rawText.isNotBlank()) {
                 androidx.compose.material3.TextButton(onClick = { rawExpanded = !rawExpanded }) {
                     Text(if (rawExpanded) "收起原文" else "看识别原文", fontSize = 12.sp)
@@ -385,11 +429,19 @@ private fun DraftCard(
                     onClick = {
                         val c = cents ?: return@Button
                         val id = effectiveId ?: return@Button
-                        onConfirm(draft, id, kind, c, note)
+                        onConfirm(draft, id, kind, c, note, merchantText.trim(), merchantLegalText.trim())
                     },
                     enabled = canConfirm,
                 ) { Text("确认入账") }
             }
         }
     }
+}
+
+private fun sourceLabel(draft: com.tiegongji88.data.db.DraftEntity): String = when (draft.source.name) {
+    "OCR" -> "截图 AI"
+    "ACCESSIBILITY", "NOTIFICATION" -> "旧版自动（可能误判）"
+    "MANUAL" -> "手动"
+    "IMPORT" -> "导入"
+    else -> draft.source.name
 }

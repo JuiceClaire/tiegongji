@@ -12,3 +12,10 @@
 # 这类 native abort 无法被 Kotlin try/catch 捕获，唯一正解是整包 keep。
 -keep class ai.onnxruntime.** { *; }
 -dontwarn ai.onnxruntime.**
+
+# LiteRT-LM 的 Kotlin API 也会被 JNI C++ 侧反向调用；0.21.0 AAR 没有带 consumer 规则。
+# 与 ONNX 同理：宁可整包保留，不能用运行时异常兜住 native abort。
+-keep class com.google.ai.edge.litertlm.** { *; }
+-keep class com.google.ai.edge.litert.** { *; }
+-dontwarn com.google.ai.edge.litertlm.**
+-dontwarn com.google.ai.edge.litert.**

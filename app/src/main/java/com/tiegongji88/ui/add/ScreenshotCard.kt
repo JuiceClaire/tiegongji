@@ -123,6 +123,8 @@ fun ScreenshotCard(
             val created = repo.offerParsedDrafts(drafts, hash, rawText)
             Triple(drafts.size, created, drafts.any { it.needsReview })
         }
+        // 先记下失败时的阶段再清空，免得诊断日志里的 stage 永远是空串。
+        val failStage = stage
         busy = false
         stage = ""
         result.onSuccess { (found, created, anyReview) ->
@@ -142,7 +144,7 @@ fun ScreenshotCard(
             DiagLog.log(
                 "screenshot",
                 "handle_failed",
-                mapOf("error" to t.javaClass.simpleName, "stage" to stage),
+                mapOf("error" to t.javaClass.simpleName, "stage" to failStage),
             )
             onMessage("识别失败：${t.message ?: "请重试或换一张截图"}")
         }

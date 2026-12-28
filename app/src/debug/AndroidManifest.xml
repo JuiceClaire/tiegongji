@@ -7,5 +7,19 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@style/Theme.Tiegongji88" />
+
+        <!-- 自动记账验收用：模拟 7 种支付成功页（仅 debug 包存在，Release 不含） -->
+        <activity
+            android:name=".debug.DebugPayActivity"
+            android:exported="true"
+            android:label="自动记账调试"
+            android:theme="@style/Theme.Tiegongji88" />
+
+        <!-- 自动记账调试日志页：环形事件日志（AC-22） -->
+        <activity
+            android:name=".debug.DebugLogActivity"
+            android:exported="false"
+            android:label="自动记账调试日志"
+            android:theme="@style/Theme.Tiegongji88" />
     </application>
 </manifest>

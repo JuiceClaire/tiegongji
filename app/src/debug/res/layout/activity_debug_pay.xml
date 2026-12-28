@@ -1,0 +1,71 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  自动记账调试页（仅 debug 包）。
+  无障碍服务开了 flagIncludeNotImportantViews，所以页面上所有文字都会进快照；
+  这里刻意把按钮/说明/状态都写成「中性词」（不出现 微信/支付宝/红包/转账/收款 等场景词），
+  只有 [debug_payment_lines] 里的「模拟文字区」带场景文案——和真实支付页的文字结构一致。
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="自动记账调试页（仅 debug）"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="点下面的 1~7 切换模拟文字区，无障碍服务读到后会弹确认窗；点「触发内容变化」验证同一页 5 秒内不重复弹。"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/debug_scene_buttons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/debug_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="↓ 模拟文字区"
+            android:textSize="11sp" />
+
+        <LinearLayout
+            android:id="@+id/debug_payment_lines"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_overlay_item"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <!-- 1x1 的隐形 View：触发内容变化时只切它的显隐，不改任何文字，快照文本保持不变 -->
+            <View
+                android:id="@+id/debug_bump"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

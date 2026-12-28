@@ -43,6 +43,9 @@ class LocalAiEngine private constructor(context: Context) {
     @Volatile private var loadMs: Long = 0
     @Volatile private var forceCpu = false
 
+    /** 只有 debug 探针显式打开才会尝试 GPU/OpenCL（实测该后端在本模型上输出不可信）。 */
+    @Volatile private var allowGpu: Boolean = false
+
     val backendName: String get() = loadedBackend
 
     private suspend fun ensureEngine(): Engine = initMutex.withLock {
@@ -59,16 +62,19 @@ class LocalAiEngine private constructor(context: Context) {
         }
 
         val cacheDir = File(appContext.cacheDir, "litertlm").apply { mkdirs() }
-        // 先试 GPU（OpenCL）再回落 CPU；激活类型交给模型自带 metadata 决定，
-        // 不强行指定 FP16（Qwen3.5 的 GPU 路径声明需要 FP32 激活）。
-        // 2048 上下文对单块 3~18 行 OCR 足够；8192 会多占几百 MB KV cache，
-        // 3.6GB 老机很容易被 MIUI 杀进程。
-        val attempts = if (forceCpu) {
-            listOf(Backend.CPU(threadCount = 4) to "CPU/4T")
+        // 默认只走 CPU/4T。原因（2026-12-28 真机实测）：
+        // - 红米 Note 12 Turbo（骁龙 7+ Gen2 / Adreno 725）：GPU/OpenCL 能初始化、能跑完 128 步，
+        //   但输出是乱码，或者是“结构合法但数值全错”的 JSON（amount 变成 ")"），约束解码根本不可信；
+        // - 小米 8 青春版（Adreno 512）：GPU 初始化就报 Invalid work group size；
+        // - 桌面端/回归闸门的准确结果全部来自 CPU。
+        // 所以默认 CPU 才是可靠路径；GPU 只留给 debug 探针显式打开做实验（enableGpuExperiment）。
+        // 2048 上下文对单块 3~18 行 OCR 足够；8192 会多占几百 MB KV cache，3.6GB 老机容易被杀。
+        val attempts = if (forceCpu || !allowGpu) {
+            listOf(Backend.CPU(threadCount = CPU_THREADS) to "CPU/${CPU_THREADS}T")
         } else {
             listOf(
                 Backend.GPU() to "GPU/OpenCL",
-                Backend.CPU(threadCount = 4) to "CPU/4T",
+                Backend.CPU(threadCount = CPU_THREADS) to "CPU/${CPU_THREADS}T",
             )
         }
         var lastError: Throwable? = null
@@ -116,15 +122,21 @@ class LocalAiEngine private constructor(context: Context) {
     }
 
     /**
-     * 一次整页推理。必须由调用方在后台协程调用；这里再切 Dispatchers.Default 防止阻塞主线程。
+     * 一次推理。必须由调用方在后台协程调用；这里再切 Dispatchers.Default 防止阻塞主线程。
+     *
+     * [accept] 是调用方的结果验收：GPU/OpenCL 后端在部分芯片（实测骁龙 7+ Gen2）上能正常初始化、
+     * 也能跑完 128 步，但输出是乱码。只靠“没抛异常”判断不出 GPU 已经坏了，
+     * 所以只要调用方判定这次文本不可用，就立刻弃用 GPU、切 CPU 重跑一次，
+     * 并在本次进程内不再用 GPU，避免每张截图都白等 5~10 秒 GPU。
      */
     suspend fun generate(
         prompt: String,
         jsonSchema: String? = null,
         maxOutputTokens: Int = 1536,
+        accept: ((String) -> Boolean)? = null,
     ): AiGeneration = withContext(Dispatchers.Default) {
         inferMutex.withLock {
-            try {
+            val first = try {
                 runInference(prompt, jsonSchema, maxOutputTokens)
             } catch (t: Throwable) {
                 if (loadedBackend.startsWith("GPU")) {
@@ -141,6 +153,18 @@ class LocalAiEngine private constructor(context: Context) {
                     throw t
                 }
             }
+            if (accept == null || accept(first.rawText) || !loadedBackend.startsWith("GPU")) {
+                return@withLock first
+            }
+            // GPU 没有报错，但输出不是可用的 JSON（乱码/空串）：判定为 GPU 输出损坏。
+            DiagLog.log(
+                "ai",
+                "gpu_output_invalid",
+                mapOf("length" to first.rawText.length, "durationMs" to first.inferMs),
+            )
+            forceCpu = true
+            closeLocked()
+            runInference(prompt, jsonSchema, maxOutputTokens)
         }
     }
 
@@ -192,6 +216,12 @@ class LocalAiEngine private constructor(context: Context) {
                     "TiegongjiAi",
                     "rawOutLen=${out.length} finish=${response.finishReason} stats=${response.executorStats}",
                 )
+                // 仅 debug 构建打印模型原文，方便排查小模型输出格式问题；release 绝不输出任何页面/账单正文。
+                Log.d("TiegongjiAi", "rawOut=$out")
+                Log.d(
+                    "TiegongjiAi",
+                    "partTypes=" + response.contents.contents.joinToString(",") { it.javaClass.simpleName },
+                )
             }
             return AiGeneration(
                 rawText = out,
@@ -220,7 +250,17 @@ class LocalAiEngine private constructor(context: Context) {
         close()
     }
 
+    /** 仅 debug 探针使用：显式打开 GPU/OpenCL 实验路径做对比测量（默认关闭）。 */
+    fun enableGpuExperiment() {
+        allowGpu = true
+        forceCpu = false
+        close()
+    }
+
     companion object {
+        /** CPU 推理线程数：4 核大核并行，实测速度与发热的折中。 */
+        const val CPU_THREADS = 4
+
         @Volatile private var instance: LocalAiEngine? = null
 
         fun get(context: Context): LocalAiEngine =

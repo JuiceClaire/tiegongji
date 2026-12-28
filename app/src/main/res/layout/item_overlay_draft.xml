@@ -1,0 +1,92 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮窗里的一条草稿：勾选、金额、分类、商户、备注、时间都可核对/编辑 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:background="@drawable/bg_overlay_item"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <CheckBox
+            android:id="@+id/draft_check"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:contentDescription="勾选这条草稿" />
+
+        <TextView
+            android:id="@+id/draft_header"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="#FF3B4A42"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="¥"
+            android:textColor="#FF1F2A24"
+            android:textSize="16sp" />
+
+        <EditText
+            android:id="@+id/draft_amount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="金额"
+            android:inputType="numberDecimal"
+            android:maxLength="12"
+            android:singleLine="true"
+            android:textColor="#FF1F2A24"
+            android:textSize="16sp" />
+
+        <Spinner
+            android:id="@+id/draft_category"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/draft_merchant"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="商户"
+            android:maxLength="40"
+            android:singleLine="true"
+            android:textColor="#FF1F2A24"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/draft_note"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="备注"
+            android:maxLength="40"
+            android:singleLine="true"
+            android:textColor="#FF1F2A24"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

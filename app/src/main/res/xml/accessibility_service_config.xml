@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  自动记账无障碍服务配置（Release）。
+  只监听微信和支付宝两个包；debug 包用 src/debug/res 下的同名文件覆盖，额外监听本 App 的模拟支付页。
+  服务只读取当前窗口文字，不点击、不滑动、不自动入账。
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/autobook_service_description"
+    android:notificationTimeout="100"
+    android:packageNames="com.tencent.mm,com.eg.android.AlipayGphone"
+    android:summary="@string/autobook_service_summary" />

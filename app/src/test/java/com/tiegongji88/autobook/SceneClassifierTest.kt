@@ -1,0 +1,63 @@
+﻿package com.tiegongji88.autobook
+
+import com.tiegongji88.autobook.core.SceneClassifier
+import com.tiegongji88.autobook.core.TextSanitizer
+import com.tiegongji88.autobook.model.SceneType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** AC-06：7 个正向 fixture 场景识别正确；3 个负向 fixture 不命中。 */
+class SceneClassifierTest {
+
+    private fun sceneOf(fixture: String, pkg: String): SceneType? {
+        val text = TextSanitizer.sanitize(fixturePage(fixture, pkg).nodes)
+        return SceneClassifier.classify(pkg, text)
+    }
+
+    @Test
+    fun `微信转出场景`() { assertEquals(SceneType.WECHAT_TRANSFER_OUT, sceneOf("wechat_transfer_out.txt", WECHAT_PKG)) }
+
+    @Test
+    fun `微信收款场景`() { assertEquals(SceneType.WECHAT_RECEIVE, sceneOf("wechat_receive.txt", WECHAT_PKG)) }
+
+    @Test
+    fun `微信发红包场景`() { assertEquals(SceneType.WECHAT_RED_PACKET_SEND, sceneOf("wechat_red_packet_send.txt", WECHAT_PKG)) }
+
+    @Test
+    fun `微信收红包场景`() { assertEquals(SceneType.WECHAT_RED_PACKET_RECEIVE, sceneOf("wechat_red_packet_receive.txt", WECHAT_PKG)) }
+
+    @Test
+    fun `支付宝发红包场景`() { assertEquals(SceneType.ALIPAY_RED_PACKET_SEND, sceneOf("alipay_red_packet_send.txt", ALIPAY_PKG)) }
+
+    @Test
+    fun `支付宝收红包场景`() { assertEquals(SceneType.ALIPAY_RED_PACKET_RECEIVE, sceneOf("alipay_red_packet_receive.txt", ALIPAY_PKG)) }
+
+    @Test
+    fun `支付宝收款场景`() { assertEquals(SceneType.ALIPAY_RECEIVE, sceneOf("alipay_receive.txt", ALIPAY_PKG)) }
+
+    @Test
+    fun `聊天页不命中任何场景`() { assertNull(sceneOf("negative_chat.txt", WECHAT_PKG)) }
+
+    @Test
+    fun `待收款页不命中任何场景`() { assertNull(sceneOf("negative_pending.txt", WECHAT_PKG)) }
+
+    @Test
+    fun `支付失败页不命中任何场景`() { assertNull(sceneOf("negative_failed.txt", WECHAT_PKG)) }
+
+    @Test
+    fun `包名与平台不符返回null`() {
+        // 微信转出文本出现在支付宝包名下：平台过滤生效，不应误判为微信场景
+        assertNull(sceneOf("wechat_transfer_out.txt", ALIPAY_PKG))
+        // 纯支付宝特征（收钱码/已存入余额）出现在微信包名下也不应命中
+        val alipayOnly = TextSanitizer.sanitize(linesToNodes(listOf("收钱码收款", "已存入余额", "¥10.00")))
+        assertNull(SceneClassifier.classify(WECHAT_PKG, alipayOnly))
+    }
+
+    @Test
+    fun `红包场景优先于普通收款场景`() {
+        // 同时含「红包」「已领取」和「收款成功」，按优先级应收红包场景
+        val text = TextSanitizer.sanitize(linesToNodes(listOf("收款成功", "红包已领取", "¥8.88")))
+        assertEquals(SceneType.WECHAT_RED_PACKET_RECEIVE, SceneClassifier.classify(WECHAT_PKG, text))
+    }
+}

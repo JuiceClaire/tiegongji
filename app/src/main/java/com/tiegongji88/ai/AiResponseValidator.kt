@@ -272,6 +272,14 @@ object AiResponseValidator {
         else -> ""
     }
 
+    /** 模型输出是否至少是一个可解析的 JSON 对象（用来发现 GPU 输出损坏、触发 CPU 重试）。 */
+    fun isJsonObject(raw: String): Boolean = try {
+        parseRoot(raw)
+        true
+    } catch (_: AiParseException) {
+        false
+    }
+
     private fun parseRoot(raw: String): JSONObject {
         val cleaned = stripWrappers(raw)
         if (cleaned.isEmpty()) throw AiParseException("模型返回为空，无法解析为 JSON")

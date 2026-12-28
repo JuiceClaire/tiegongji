@@ -146,7 +146,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("设置", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        AutoPausedNotice()
+        AutoBookCard(onMessage = onMessage)
         ModelCard(
             status = modelStatus,
             importing = importing,
@@ -224,20 +224,7 @@ fun SettingsScreen(
     }
 }
 
-@Composable
-private fun AutoPausedNotice() {
-    Card(shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("旧版自动读屏已停用", fontWeight = FontWeight.SemiBold)
-            Text(
-                "这一版不再读取微信/支付宝屏幕，也不会自己弹待确认通知。" +
-                    "以后请用「记一笔 → 截图记账」主动选图或分享；旧版留下的自动草稿可以在待确认页一键清空。",
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
+
 @Composable
 private fun ModelCard(
     status: ModelStatus,

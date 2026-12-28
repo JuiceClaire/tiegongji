@@ -79,7 +79,13 @@ class ScreenshotAiParser(context: Context) {
             val w0 = System.currentTimeMillis()
             val prompt = AiPromptBuilder.buildBlockPrompt(unit)
             val schema = AiPromptBuilder.buildBlockSchema()
-            val gen = engine.generate(prompt, schema, maxOutputTokens = BLOCK_MAX_TOKENS)
+            val gen = engine.generate(
+                prompt,
+                schema,
+                maxOutputTokens = BLOCK_MAX_TOKENS,
+                // GPU 输出乱码时 LocalAiEngine 会据此自动切 CPU 重跑；不要把坏输出当“没订单”。
+                accept = AiResponseValidator::isJsonObject,
+            )
             val extraction = try {
                 AiResponseValidator.parseBlock(gen.rawText, unit, contextYear)
             } catch (e: AiParseException) {
@@ -141,6 +147,7 @@ class ScreenshotAiParser(context: Context) {
                         AiPromptBuilder.buildLegalPrompt(legalContext),
                         AiPromptBuilder.buildLegalSchema(),
                         maxOutputTokens = LEGAL_MAX_TOKENS,
+                        accept = AiResponseValidator::isJsonObject,
                     )
                 }.getOrNull()
                 if (legalGen != null) {

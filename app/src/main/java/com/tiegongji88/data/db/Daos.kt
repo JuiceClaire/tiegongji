@@ -31,6 +31,13 @@ interface TxnDao {
     @Query("SELECT * FROM txn WHERE id = :id")
     suspend fun byId(id: Long): TxnEntity?
 
+    @Query("SELECT * FROM txn WHERE draftId = :draftId LIMIT 1")
+    suspend fun byDraftId(draftId: Long): TxnEntity?
+
+    /** 修复重复内置分类时用：把旧分类下的账目迁到保留的那个分类。 */
+    @Query("UPDATE txn SET categoryId = :to WHERE categoryId = :from")
+    suspend fun reassignCategory(from: Long, to: Long)
+
     @Query("SELECT * FROM txn WHERE occurredAt >= :start AND occurredAt < :endExclusive ORDER BY occurredAt DESC, id DESC")
     fun observeRange(start: Long, endExclusive: Long): Flow<List<TxnEntity>>
 
@@ -90,10 +97,11 @@ interface DraftDao {
     @Query("SELECT * FROM draft WHERE id = :id")
     suspend fun byId(id: Long): DraftEntity?
 
-    @Query("SELECT * FROM draft ORDER BY createdAt DESC")
+    /** 待确认列表只显示 PENDING；已确认/已取消/已过期的草稿留档但不再打扰用户。 */
+    @Query("SELECT * FROM draft WHERE status = 'PENDING' ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<DraftEntity>>
 
-    @Query("SELECT COUNT(*) FROM draft")
+    @Query("SELECT COUNT(*) FROM draft WHERE status = 'PENDING'")
     fun observeCount(): Flow<Int>
 
     @Query("SELECT EXISTS(SELECT 1 FROM draft WHERE fingerprint = :fingerprint)")
@@ -102,12 +110,38 @@ interface DraftDao {
     @Query("SELECT * FROM draft WHERE fingerprint = :fingerprint LIMIT 1")
     suspend fun byFingerprint(fingerprint: String): DraftEntity?
 
-    @Query("SELECT COUNT(*) FROM draft")
+    @Query("SELECT COUNT(*) FROM draft WHERE status = 'PENDING'")
     suspend fun count(): Int
 
-    /** 用户明确点“清空待确认”时才会调用；不会删除已入账的 txn。 */
-    @Query("DELETE FROM draft")
-    suspend fun deleteAll()
+    @Query("SELECT COUNT(*) FROM draft")
+    suspend fun countAll(): Int
+
+    /** 用户点“清空待确认”：只把 PENDING 标成 DISMISSED，记录留档。 */
+    @Query("UPDATE draft SET status = 'DISMISSED' WHERE status = 'PENDING'")
+    suspend fun dismissAllPending(): Int
+
+    @Query("UPDATE draft SET status = 'DISMISSED' WHERE id = :id AND status = 'PENDING'")
+    suspend fun dismiss(id: Long): Int
+
+    @Query("UPDATE draft SET status = 'EXPIRED' WHERE id IN (:ids) AND status = 'PENDING'")
+    suspend fun expire(ids: List<Long>): Int
+
+    /**
+     * 确认入账的第一步：只能把 PENDING 改成 CONFIRMED。
+     * 返回受影响行数；!=1 说明草稿已经被别的路径处理过，调用方必须中止、不再写账单。
+     */
+    @Query("UPDATE draft SET status = 'CONFIRMED' WHERE id = :id AND status = 'PENDING'")
+    suspend fun markConfirmed(id: Long): Int
+
+    @Query("SELECT * FROM draft WHERE status = 'PENDING' ORDER BY createdAt DESC")
+    suspend fun pendingAll(): List<DraftEntity>
+
+    /** 已结束（确认/取消/过期）的历史草稿只留最近一段时间，避免表无限膨胀。 */
+    @Query("DELETE FROM draft WHERE status != 'PENDING' AND createdAt < :cutoff")
+    suspend fun purgeFinished(cutoff: Long): Int
+
+    @Query("UPDATE draft SET suggestedCategoryId = :to WHERE suggestedCategoryId = :from")
+    suspend fun reassignCategory(from: Long, to: Long)
 }
 
 @Dao
@@ -139,6 +173,12 @@ interface CategoryDao {
 
     @Query("SELECT * FROM category WHERE name = :name AND kind = :kind LIMIT 1")
     suspend fun byName(name: String, kind: TxnKind): CategoryEntity?
+
+    @Query("SELECT * FROM category WHERE id = :id LIMIT 1")
+    suspend fun byId(id: Long): CategoryEntity?
+
+    @Query("DELETE FROM category WHERE id = :id AND builtIn = 1")
+    suspend fun deleteBuiltInById(id: Long)
 }
 
 @Dao
@@ -161,4 +201,25 @@ interface BudgetDao {
 
     @Query("UPDATE budget SET warned80 = :warned80, warned100 = :warned100 WHERE id = :id")
     suspend fun updateWarnings(id: Long, warned80: Boolean, warned100: Boolean)
+
+    /** 修复重复内置分类时用：同一月份两边都有预算就先删掉重复那份，再把剩下的改挂到保留分类。 */
+    @Query("DELETE FROM budget WHERE categoryId = :dupId AND monthKey IN (SELECT monthKey FROM budget WHERE categoryId = :keepId)")
+    suspend fun deleteConflictingBudgets(dupId: Long, keepId: Long)
+
+    @Query("UPDATE budget SET categoryId = :keepId WHERE categoryId = :dupId")
+    suspend fun reassignCategory(dupId: Long, keepId: Long)
+}
+
+/** 自动记账的持久化指纹去重（dedup_records 表）。 */
+@Dao
+interface DedupDao {
+
+    @Query("SELECT * FROM dedup_records WHERE fingerprint = :fingerprint LIMIT 1")
+    suspend fun byFingerprint(fingerprint: String): DedupRecordEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(record: DedupRecordEntity)
+
+    @Query("DELETE FROM dedup_records WHERE expiresAt < :cutoff")
+    suspend fun purgeExpired(cutoff: Long): Int
 }

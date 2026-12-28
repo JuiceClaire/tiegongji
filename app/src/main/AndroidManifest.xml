@@ -3,9 +3,14 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      App 不需要 INTERNET：OCR、本地大模型和账本全部在手机里完成，账单不出门。
+      App 不需要 INTERNET：OCR、本地大模型、自动记账解析和账本全部在手机里完成，账单不出门。
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+      自动记账（无障碍）悬浮窗：只用来显示“待确认草稿”，用户点确认才入账。
+      没有这个权限时不弹窗，草稿留在首页「待确认」，不会丢也不会自动入账。
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!--
       第三方 AAR 可能合并进 INTERNET / ACCESS_NETWORK_STATE。
@@ -59,6 +64,23 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <!--
+          自动记账无障碍服务：只读识别微信/支付宝的支付成功页面文字，不点击、不滑动、不自动入账。
+          Release 的 accessibility_service_config.xml 只监听微信和支付宝；debug 包才额外监听本 App 的模拟支付页。
+        -->
+        <service
+            android:name=".autobook.service.PaymentAutoBookService"
+            android:exported="false"
+            android:label="@string/autobook_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
 
     </application>
 </manifest>

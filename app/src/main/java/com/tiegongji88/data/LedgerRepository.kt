@@ -1,5 +1,6 @@
 ﻿package com.tiegongji88.data
 
+import androidx.room.withTransaction
 import com.tiegongji88.core.Dates
 import com.tiegongji88.core.Hashing
 import com.tiegongji88.data.db.AppDatabase
@@ -8,6 +9,7 @@ import com.tiegongji88.data.db.CategoryEntity
 import com.tiegongji88.data.db.CategorySum
 import com.tiegongji88.data.db.DraftEntity
 import com.tiegongji88.data.db.TxnEntity
+import com.tiegongji88.data.model.DraftStatus
 import com.tiegongji88.data.model.TxnKind
 import com.tiegongji88.data.model.TxnSource
 import java.time.LocalDate
@@ -277,8 +279,15 @@ class LedgerRepository(private val db: AppDatabase) {
      */
     suspend fun offerDraft(draft: DraftEntity): Boolean {
         if (draft.fingerprint.isBlank()) return false
-        if (draftDao.fingerprintExists(draft.fingerprint)) return false
         if (txnDao.fingerprintExists(draft.fingerprint)) return false
+        val existing = draftDao.byFingerprint(draft.fingerprint)
+        if (existing != null) {
+            // 还在待确认：同一页面反复触发不重复弹
+            if (existing.status == DraftStatus.PENDING) return false
+            // 之前被取消/过期：这次用户又触发了同一页面，重新激活原来的草稿
+            draftDao.update(draft.copy(id = existing.id, createdAt = System.currentTimeMillis()))
+            return true
+        }
         return draftDao.insertIgnore(draft) != -1L
     }
 
@@ -288,10 +297,23 @@ class LedgerRepository(private val db: AppDatabase) {
 
     suspend fun draftCount(): Int = draftDao.count()
 
-    suspend fun dismissDraft(id: Long) = draftDao.deleteById(id)
+    /** 忽略一条草稿：改成 DISMISSED 留档，不再出现在待确认列表。 */
+    suspend fun dismissDraft(id: Long) {
+        draftDao.dismiss(id)
+    }
 
-    /** 只清空未确认草稿，不动正式账目。 */
-    suspend fun clearDrafts() = draftDao.deleteAll()
+    /** 只清空未确认草稿（标 DISMISSED），不动正式账目。 */
+    suspend fun clearDrafts() {
+        draftDao.dismissAllPending()
+    }
+
+    /** 悬浮窗 30 秒无操作超时：标 EXPIRED 留档，不写账单。 */
+    suspend fun expireDrafts(ids: List<Long>) {
+        if (ids.isNotEmpty()) draftDao.expire(ids)
+    }
+
+    /** 首页「待确认」里的 PENDING 草稿（悬浮窗权限缺失时靠它兜底）。 */
+    suspend fun pendingDrafts(): List<DraftEntity> = draftDao.pendingAll()
 
     /**
      * 截图 AI 识别出的账单 → 草稿。返回新建草稿数。
@@ -360,28 +382,111 @@ class LedgerRepository(private val db: AppDatabase) {
         merchantLegal: String = "",
     ): ConfirmResult {
         if (amountCents <= 0) return ConfirmResult.NeedAmount
-        val draft = draftDao.byId(draftId) ?: return ConfirmResult.Duplicate
-        // 双保险：确认时再查一次指纹，防止两条通道同时抓到同一笔
-        if (txnDao.fingerprintExists(draft.fingerprint)) {
-            draftDao.deleteById(draftId)
-            return ConfirmResult.Duplicate
-        }
-        val id = txnDao.insert(
-            TxnEntity(
-                kind = kind,
-                amountCents = amountCents,
-                categoryId = categoryId,
-                occurredAt = Dates.toEpochMillis(date),
-                note = note.trim(),
-                merchant = merchant.trim(),
-                merchantLegal = merchantLegal.trim(),
-                source = draft.source,
-                createdAt = System.currentTimeMillis(),
-                fingerprint = draft.fingerprint,
+        // 确认入账必须在同一个 Room 事务里：
+        // 1) UPDATE draft SET status='CONFIRMED' WHERE id=? AND status='PENDING'
+        // 2) 受影响行数 != 1 直接中止，不插账单（连点两下/并发确认只有一次能成功）
+        // 3) 插入 txn，draftId 唯一索引兜底
+        return db.withTransaction {
+            val draft = draftDao.byId(draftId) ?: return@withTransaction ConfirmResult.Duplicate
+            if (draft.status != DraftStatus.PENDING) return@withTransaction ConfirmResult.Duplicate
+            // 双保险：确认时再查一次指纹，防止两条通道同时抓到同一笔
+            if (txnDao.fingerprintExists(draft.fingerprint)) {
+                draftDao.dismiss(draftId)
+                return@withTransaction ConfirmResult.Duplicate
+            }
+            if (draftDao.markConfirmed(draftId) != 1) {
+                return@withTransaction ConfirmResult.Duplicate
+            }
+            // 用户没改日期时保留草稿原本的时分秒，改了日期才用新日期的零点。
+            val occurredAt = if (Dates.fromEpochMillis(draft.occurredAt) == date) {
+                draft.occurredAt
+            } else {
+                Dates.toEpochMillis(date)
+            }
+            val id = txnDao.insert(
+                TxnEntity(
+                    kind = kind,
+                    amountCents = amountCents,
+                    categoryId = categoryId,
+                    occurredAt = occurredAt,
+                    note = note.trim(),
+                    merchant = merchant.trim(),
+                    merchantLegal = merchantLegal.trim(),
+                    source = draft.source,
+                    createdAt = System.currentTimeMillis(),
+                    fingerprint = draft.fingerprint,
+                    draftId = draftId,
+                )
             )
-        )
-        draftDao.deleteById(draftId)
-        return ConfirmResult.Confirmed(id)
+            ConfirmResult.Confirmed(id)
+        }
+    }
+
+    /**
+     * 无障碍自动记账：把流水线解析出来的草稿落成 PENDING 草稿，返回新建（或重新激活）的草稿。
+     *
+     * 指纹约定：第一条用流水线指纹本身，后续（最多 10 条）用 sha256("流水线指纹#序号")，
+     * 这样同一页面只弹一次，但同页多笔草稿各自有独立 id、互不影响。
+     */
+    suspend fun offerAutoBookDrafts(
+        pipelineFingerprint: String,
+        scene: String,
+        parseMode: String,
+        payApp: String,
+        drafts: List<com.tiegongji88.autobook.model.BillDraft>,
+        sourceText: String,
+    ): List<DraftEntity> {
+        if (pipelineFingerprint.isBlank()) return emptyList()
+        val now = System.currentTimeMillis()
+        val cats = categoryDao.all()
+        val saved = mutableListOf<DraftEntity>()
+        drafts.take(10).forEachIndexed { index, d ->
+            if (d.amountCents <= 0) return@forEachIndexed
+            val fp = if (index == 0) pipelineFingerprint else Hashing.sha256("$pipelineFingerprint#$index")
+            val categoryId = d.categoryName?.let { name ->
+                cats.firstOrNull { it.name == name && it.kind == d.kind }?.id
+            } ?: cats.firstOrNull { it.name == "其他" && it.kind == d.kind }?.id
+            val entity = DraftEntity(
+                kind = d.kind,
+                amountCents = d.amountCents,
+                suggestedCategoryId = categoryId,
+                merchant = d.merchant.trim().take(60),
+                note = d.note.trim().take(60),
+                source = TxnSource.ACCESSIBILITY,
+                payApp = payApp,
+                occurredAt = d.occurredAt.takeIf { it > 0 } ?: now,
+                createdAt = now,
+                fingerprint = fp,
+                rawText = d.sourceText.ifBlank { sourceText }.take(1200),
+                needsCloudHelp = false,
+                merchantLegal = "",
+                scene = scene,
+                parseMode = parseMode,
+                accountHint = d.accountHint.trim().take(40),
+                confidence = d.confidence.coerceIn(0.0, 1.0),
+                status = DraftStatus.PENDING,
+            )
+            offerAutoBookDraft(entity)?.let { saved += it }
+        }
+        return saved
+    }
+
+    /**
+     * 单条自动记账草稿落库。返回 null 表示不该再弹（已在待确认或已入账）；
+     * 之前被取消/过期的同指纹草稿会被重新激活（返回带原 id 的草稿）。
+     */
+    suspend fun offerAutoBookDraft(draft: DraftEntity): DraftEntity? {
+        if (draft.fingerprint.isBlank()) return null
+        if (txnDao.fingerprintExists(draft.fingerprint)) return null
+        val existing = draftDao.byFingerprint(draft.fingerprint)
+        if (existing != null) {
+            if (existing.status == DraftStatus.PENDING) return null
+            val revived = draft.copy(id = existing.id)
+            draftDao.update(revived)
+            return revived
+        }
+        val id = draftDao.insertIgnore(draft)
+        return if (id == -1L) null else draft.copy(id = id)
     }
 
     // ---------- 预算警告（入账后调用） ----------

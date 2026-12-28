@@ -4,4 +4,9 @@
 
     <string name="budget_channel_name">预算提醒</string>
     <string name="budget_channel_desc">预算花到八成或花完时提醒一次</string>
+
+    <!-- 无障碍自动记账：系统「无障碍」列表里显示的名称与说明 -->
+    <string name="autobook_service_label">88铁公鸡 自动记账</string>
+    <string name="autobook_service_summary">只读识别微信/支付宝支付页面，不点击、不自动入账</string>
+    <string name="autobook_service_description">只读识别微信/支付宝支付成功页面的文字，在本机生成记账草稿并弹窗请你确认；不点击、不滑动、不自动入账，文字只在本机解析、不上传、不联网。</string>
 </resources>

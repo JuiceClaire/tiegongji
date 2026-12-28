@@ -1,4 +1,4 @@
-package com.tiegongji88.data.model
+﻿package com.tiegongji88.data.model
 
 /** 分类：预置一批常用的，用户可自己加。图标用 Material 图标名，避免塞图片资源。 */
 data class Category(
@@ -26,6 +26,9 @@ object DefaultCategories {
         "人情" to "card_giftcard",
         "宠物" to "pets",
         "其他" to "more_horiz",
+        // 无障碍自动记账的场景默认分类：发红包算支出、转账算支出
+        "转账" to "payments",
+        "红包" to "redeem",
     )
 
     val income: List<Pair<String, String>> = listOf(
@@ -35,5 +38,7 @@ object DefaultCategories {
         "退款" to "undo",
         "理财" to "trending_up",
         "其他" to "more_horiz",
+        // 无障碍自动记账：收款场景默认进「收款」
+        "收款" to "payments",
     )
 }

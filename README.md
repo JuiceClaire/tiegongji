@@ -199,6 +199,7 @@ dist/                      本地发布 APK 存档（不进 git）
 
 ## 文档索引
 
+- [HANDOVER.md](HANDOVER.md) —— **交接手册**：踩坑编年史、规则现状、真机取证手册（下一个接手的 AI 先读这个）
 - [AGENTS.md](AGENTS.md) —— 给后续 AI 编码智能体的项目说明
 - [v0.7.0 验收报告（自动记账 + 截图修复）](research/自动记账与截图修复验收报告_2026-12-28.md)
 - [v0.7.0 Release Notes](research/release_notes_v0.7.0.md)

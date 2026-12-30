@@ -114,6 +114,26 @@ class AutoBookRuntime(
             Platform.WECHAT -> "微信"
             Platform.ALIPAY -> "支付宝"
         }
+        // 软去重（v0.7.4）：同一笔付款的页面文字稍有变化（广告/未读条数/时间），指纹就变了，光靠指纹挡不住重复弹窗。
+        // 兜底：最近 SOFT_DEDUPE_WINDOW_MS 内已有同金额同方向的已入账或待确认记录 → 不再新建草稿/弹窗。
+        val since = System.currentTimeMillis() - SOFT_DEDUPE_WINDOW_MS
+        val softDup = result.drafts.firstOrNull { repo.hasRecentSameAmount(it.amountCents, it.kind, since) }
+        if (softDup != null) {
+            AutoBookEventLog.add(
+                packageName = payApp,
+                outcome = "SOFT_DUPLICATE",
+                scene = result.scene.label,
+                fingerprintPrefix = result.fingerprint.take(8),
+                parseMode = result.parseMode.name,
+                elapsedMs = result.elapsedMs,
+            )
+            DiagLog.log(
+                "autobook",
+                "ignored",
+                mapOf("reason" to "SOFT_DUPLICATE", "package" to payApp, "durationMs" to result.elapsedMs),
+            )
+            return
+        }
         val saved = repo.offerAutoBookDrafts(
             pipelineFingerprint = result.fingerprint,
             scene = result.scene.name,
@@ -264,5 +284,10 @@ class AutoBookRuntime(
             BudgetNotifier.notifyBudgetWarning(appContext, warning)
             repo.markBudgetWarned(warning.budgetId, warning.newWarned80, warning.newWarned100)
         }
+    }
+
+    private companion object {
+        /** 软去重窗口：10 分钟内同金额同方向视为同一笔（只挡“页面文字变了”的重复，不改正常流程）。 */
+        const val SOFT_DEDUPE_WINDOW_MS = 600_000L
     }
 }

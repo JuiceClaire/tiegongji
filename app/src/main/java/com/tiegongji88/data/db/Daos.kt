@@ -74,6 +74,10 @@ interface TxnDao {
     @Query("SELECT EXISTS(SELECT 1 FROM txn WHERE fingerprint = :fingerprint)")
     suspend fun fingerprintExists(fingerprint: String): Boolean
 
+    /** 软去重（v0.7.4）：最近窗口内是否已有一笔同金额同方向的账（页面文字变了指纹也变，靠它兜底）。 */
+    @Query("SELECT EXISTS(SELECT 1 FROM txn WHERE amountCents = :amountCents AND kind = :kind AND createdAt >= :since)")
+    suspend fun existsRecentSameAmount(amountCents: Long, kind: TxnKind, since: Long): Boolean
+
     @Query("SELECT COUNT(*) FROM txn")
     suspend fun count(): Int
 
@@ -106,6 +110,10 @@ interface DraftDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM draft WHERE fingerprint = :fingerprint)")
     suspend fun fingerprintExists(fingerprint: String): Boolean
+
+    /** 软去重（v0.7.4）：同金额同方向是否还有一张 PENDING 草稿（同一笔付款别弹第二次）。 */
+    @Query("SELECT EXISTS(SELECT 1 FROM draft WHERE amountCents = :amountCents AND kind = :kind AND status = 'PENDING' AND createdAt >= :since)")
+    suspend fun existsPendingSameAmount(amountCents: Long, kind: TxnKind, since: Long): Boolean
 
     @Query("SELECT * FROM draft WHERE fingerprint = :fingerprint LIMIT 1")
     suspend fun byFingerprint(fingerprint: String): DraftEntity?

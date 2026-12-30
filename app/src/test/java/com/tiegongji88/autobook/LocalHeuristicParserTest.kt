@@ -163,4 +163,23 @@ class LocalHeuristicParserTest {
         assertEquals("", drafts[0].merchant)
         assertEquals("广发银行储蓄卡(1105)", drafts[0].accountHint)
     }
+
+    @Test
+    fun `微信支付完成H5页 金额 商户 分类 付款方式`() = runTest {
+        val lines = loadFixture("wechat_pay_h5.txt").split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        val text = com.tiegongji88.autobook.core.TextSanitizer.sanitize(linesToNodes(lines))
+        val drafts = parseOne(text, SceneType.WECHAT_PAY, Platform.WECHAT)
+        assertEquals(1, drafts.size)
+        assertEquals(2200L, drafts[0].amountCents)
+        assertEquals("泗纶生记烧腊", drafts[0].merchant)
+        assertEquals("餐饮", drafts[0].categoryName)
+        // 「微信」是导航词（整行被 TextSanitizer 过滤掉），这里 accountHint 为空是预期
+        assertEquals("", drafts[0].accountHint)
+    }
+
+    @Test
+    fun `会话列表里的浮窗和已支付预览不会被当成商户`() = runTest {
+        val drafts = parseOne("微信(7)\n微信支付\n[3条] 已支付¥22.00\n浮窗\n服务号", SceneType.WECHAT_PAY, Platform.WECHAT)
+        assertEquals("", drafts[0].merchant)
+    }
 }

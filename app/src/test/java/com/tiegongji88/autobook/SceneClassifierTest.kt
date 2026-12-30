@@ -85,4 +85,16 @@ class SceneClassifierTest {
         // 2026-12-28 22:01 真机支付宝支付成功页的真实文本结构（已脱敏）
         assertEquals(SceneType.ALIPAY_PAY, sceneOf("alipay_pay_result.txt", ALIPAY_PKG))
     }
+
+    @Test
+    fun `已支付消息预览不再命中转账或付款场景`() {
+        // v0.7.4：去掉「已支付」关键词后，微信支付消息预览不会再被当成本次付款
+        val text = TextSanitizer.sanitize(linesToNodes(listOf("微信支付", "[3条] 已支付¥22.00", "服务号")))
+        assertNull(SceneClassifier.classify(WECHAT_PKG, text))
+    }
+
+    @Test
+    fun `微信支付完成H5页命中微信付款`() {
+        assertEquals(SceneType.WECHAT_PAY, sceneOf("wechat_pay_h5.txt", WECHAT_PKG))
+    }
 }

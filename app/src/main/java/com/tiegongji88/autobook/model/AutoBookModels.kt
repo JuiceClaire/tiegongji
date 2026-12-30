@@ -155,9 +155,11 @@ data class SceneRuleSet(val rules: List<SceneRule>) {
                     requiredAll = listOf("红包"),
                     requiredAny = listOf("已领取", "领取成功", "已收", "收到"),
                 ),
+                // v0.7.4：去掉「已支付」——微信会话列表里「微信支付」那一行会显示「[3条] 已支付¥22.00」，
+                // 带上「已支付」会把整个聊天列表当成转账成功页反复弹窗（12-30 16:56 真机实录）。
                 SceneRule(
                     SceneType.WECHAT_TRANSFER_OUT,
-                    requiredAny = listOf("转账成功", "已转账", "转账给", "付款成功", "已支付"),
+                    requiredAny = listOf("转账成功", "已转账", "转账给", "付款成功"),
                     excluded = listOf("收款到账", "已收款", "待收款"),
                 ),
                 SceneRule(
@@ -171,9 +173,11 @@ data class SceneRuleSet(val rules: List<SceneRule>) {
                 // ---------- v0.7.2 扩展：普通消费/付款（排在 7 场景之后，不抢收款/红包/转账） ----------
                 // 只在「支付成功」类结果页命中；显式排除账单详情页（当前状态/交易单号/账单服务…），
                 // 免得用户翻旧账单时又被弹一次确认窗。
+                // v0.7.4：只认「支付成功/付款成功/交易成功/支付完成/付款完成」这种结果页措辞；
+                // 去掉「已支付 / 已付款」（微信支付消息预览、聊天列表里就是「已支付¥xx」，会误触）。
                 SceneRule(
                     SceneType.ALIPAY_PAY,
-                    requiredAny = listOf("支付成功", "付款成功", "交易成功", "支付完成", "付款完成", "已支付", "已付款"),
+                    requiredAny = listOf("支付成功", "付款成功", "交易成功", "支付完成", "付款完成"),
                     excluded = listOf(
                         "收款成功", "已收款", "收款到账", "已存入余额", "二维码收款", "收钱码", "红包",
                         "当前状态", "交易单号", "转账单号", "账单服务", "申请电子凭证",
@@ -181,7 +185,7 @@ data class SceneRuleSet(val rules: List<SceneRule>) {
                 ),
                 SceneRule(
                     SceneType.WECHAT_PAY,
-                    requiredAny = listOf("支付成功", "付款成功", "交易成功", "支付完成", "付款完成", "已支付", "已付款"),
+                    requiredAny = listOf("支付成功", "付款成功", "交易成功", "支付完成", "付款完成"),
                     excluded = listOf(
                         "收款成功", "已收款", "收款到账", "已存入余额", "已存入零钱", "二维码收款", "红包",
                         "转账成功", "已转账", "转账给",
@@ -204,7 +208,12 @@ data class RuleConfig(
         "到账", "红包已发出", "红包已领取", "已存入零钱", "已存入余额",
     ),
     val weakSignals: List<String> = listOf("转账", "红包", "收款", "付款", "支付"),
-    val negativeSignals: List<String> = listOf("待收款", "待支付", "支付失败", "交易关闭", "已取消", "未支付"),
+    // 否定信号一票否决。「文件传输助手」「已登录平板」是微信会话列表页的固定特征：
+    // 会话列表不是支付页，哪怕「微信支付」那一行的消息预览写着「已支付¥22.00」也不该被当作支付页。
+    val negativeSignals: List<String> = listOf(
+        "待收款", "待支付", "支付失败", "交易关闭", "已取消", "未支付",
+        "文件传输助手", "已登录平板",
+    ),
     val navigationWords: Set<String> = setOf("返回", "关闭", "更多", "微信", "支付宝", "查看详情", "完成", "取消", "账单", "详情"),
     val maxTextChars: Int = 2000,
     val minTextChars: Int = 4,

@@ -2,7 +2,7 @@
 
 一毛不拔，笔笔清楚。给自己用的安卓记账 App。**纯离线、不联网、账单不出手机。**
 
-**当前版本 v0.7.3（versionCode 11）**：手动记账 + 统计 + 预算 + **本地 AI 截图记账** +
+**当前版本 v0.7.4（versionCode 12）**：手动记账 + 统计 + 预算 + **本地 AI 截图记账** +
 **无障碍自动记账（只读、确认才入账）** + 微信/支付宝账单文件导入（xlsx / CSV）+ 导出备份恢复。
 
 > v0.7.2：新增「支付宝付款 / 微信付款」两个消费场景（原来 7 场景只有转账/收款/红包，普通支付判不出来）。
@@ -25,7 +25,7 @@
 
 **推荐方式**：到 [GitHub Releases](https://github.com/JuiceClaire/tiegongji/releases/latest) 下载两个文件：
 
-1. `tiegongji88-v0.7.3-arm64.apk`（约 74 MiB，内置离线中文 OCR 模型）
+1. `tiegongji88-v0.7.4-arm64.apk`（约 74 MiB，内置离线中文 OCR 模型）
 2. `Qwen3.5-0.8B_mixed48_h1024.litertlm`（约 464 MiB，本地 AI 模型，SHA-256 见 Release 说明）
 
 先安装 APK，再打开 App：
@@ -42,7 +42,7 @@
 **数据线安装**
 
 ```
-adb install -r tiegongji88-v0.7.3-arm64.apk
+adb install -r tiegongji88-v0.7.4-arm64.apk
 ```
 
 ---

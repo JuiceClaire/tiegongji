@@ -1,4 +1,4 @@
-package com.tiegongji88.autobook
+﻿package com.tiegongji88.autobook
 
 import com.tiegongji88.autobook.core.PageDetector
 import com.tiegongji88.autobook.core.TextSanitizer
@@ -74,6 +74,19 @@ class PageDetectorTest {
     fun `windowClass 命中支付类窗口名可补一个弱信号`() {
         // 词面只有「收款」1 个弱信号 + windowClass 含 pay 加权 1 个 = 2 → 通过
         val page = pageOf(ALIPAY_PKG, listOf("收款", "备注"), windowClass = "com.eg.android.AlipayGphone.PayResultActivity")
+        assertTrue(detector.isPaymentPage(page, TextSanitizer.sanitize(page.nodes)))
+    }
+
+    @Test
+    fun `微信会话列表 微信支付预览写着已支付 也不算支付页`() {
+        // v0.7.4：会话列表不是支付页（文件传输助手/已登录平板 是否定信号；「已支付¥22.00」只是消息预览）
+        val page = fixturePage("wechat_chat_list.txt", WECHAT_PKG)
+        assertFalse(detector.isPaymentPage(page, TextSanitizer.sanitize(page.nodes)))
+    }
+
+    @Test
+    fun `微信支付完成H5页判定为支付页`() {
+        val page = fixturePage("wechat_pay_h5.txt", WECHAT_PKG)
         assertTrue(detector.isPaymentPage(page, TextSanitizer.sanitize(page.nodes)))
     }
 }

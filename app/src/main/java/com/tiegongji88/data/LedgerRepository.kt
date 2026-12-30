@@ -316,6 +316,14 @@ class LedgerRepository(private val db: AppDatabase) {
     suspend fun pendingDrafts(): List<DraftEntity> = draftDao.pendingAll()
 
     /**
+     * 软去重（v0.7.4）：同一笔付款的页面文字稍微变一点（广告/未读条数/时间），指纹就变了，光靠指纹挡不住重复弹窗。
+     * 兜底：最近 [since] 之后有没有同金额、同方向的已入账记录或待确认草稿。
+     */
+    suspend fun hasRecentSameAmount(amountCents: Long, kind: TxnKind, since: Long): Boolean =
+        txnDao.existsRecentSameAmount(amountCents, kind, since) ||
+            draftDao.existsPendingSameAmount(amountCents, kind, since)
+
+    /**
      * 截图 AI 识别出的账单 → 草稿。返回新建草稿数。
      *
      * 指纹已改为“图片哈希 + 槽位号”：不再把模型自由生成的金额/商户拼进指纹，

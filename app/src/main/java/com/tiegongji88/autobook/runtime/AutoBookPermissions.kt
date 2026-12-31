@@ -44,7 +44,25 @@ object AutoBookPermissions {
         }.getOrDefault(false)
     }
 
-    fun canDrawOverlays(context: Context): Boolean = Settings.canDrawOverlays(context)
+    /**
+     * 能否画悬浮窗。`Settings.canDrawOverlays` 本身是 AppOps 检查，但个别 ROM/时机偶发误报 false，
+     * 这里再直接用 AppOpsManager 复核一次（任一为 true 即可）。v0.7.5：真机上出现过“付款后没弹窗”，
+     * 把这里做稳并记录失败原因。
+     */
+    fun canDrawOverlays(context: Context): Boolean {
+        if (runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false)) return true
+        return runCatching {
+            val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? android.app.AppOpsManager
+                ?: return@runCatching false
+            @Suppress("DEPRECATION")
+            val mode = appOps.checkOpNoThrow(
+                android.app.AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
+                android.os.Process.myUid(),
+                context.packageName,
+            )
+            mode == android.app.AppOpsManager.MODE_ALLOWED
+        }.getOrDefault(false)
+    }
 
     fun accessibilitySettingsIntent(): Intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
 

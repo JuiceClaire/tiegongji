@@ -173,6 +173,27 @@ app/src/debug/…                            DebugPayActivity（7 场景模拟�
   4. 商户噪声词扩充（浮窗/文件传输助手/订阅号/服务号/公众号/微信团队/已登录平板/折叠/置顶/实付/应付/下单/时间/单号/编号/流水/广告）+ 冒号结尾标签行不当商户；餐饮词表补 烧腊/烧鹅/烧鸭/叉烧/卤味/粤菜/粥/饭/面/火锅… 
 - 回归：`wechat_chat_list.txt`（不算支付页、不命中场景）、`wechat_pay_h5.txt`（命中 WECHAT_PAY，¥22 / 泗纶生记烧腊 / 餐饮）。
 
+### 6.9 v0.7.5 —— 「付款后不弹窗」：悬浮窗权限被系统清掉了 + 新增自动入账开关
+
+- **现象**：2026-12-31 03:39 与 15:31 两笔支付宝付款（¥5.00 帆芯电子等）识别成功、草稿进了「待确认」，但**没有弹悬浮窗**，用户只能开 App 手动确认。
+- **取证**：v0.7.5 新增的「导出诊断文件」（写到 `/sdcard/Android/data/com.tiegongji88/files/diagnostics_export.txt`）里：
+  `15:31:07 prepared ALIPAY_PAY fp=c97d4867` → `15:31:07 overlay_permission_missing draftCount=1`（03:39 同）；
+  而 21:30 那笔是 `prepared → overlay_confirmed`（正常）。
+  → **根因：那一刻 SYSTEM_ALERT_WINDOW（显示在其他应用上层）权限不在**（`appops get com.tiegongji88 SYSTEM_ALERT_WINDOW` 的访问时间只到 21:30）。
+  权限为何丢的不确定（换版本 / 系统清理都有可能），但代码本来的行为就是「没权限 → 不弹窗、草稿留待确认」——**没告诉用户**是真问题。
+- **修复**：
+  1. **设置 → 自动记账卡片 → 新增开关「无需弹窗自动记账入账」**（`AutoBookPrefs.autoConfirm`，默认 false）：
+     开 → `AutoBookRuntime.autoConfirmDrafts()` 直接把 PENDING 草稿 `confirmDraft` 入账（不弹窗）；
+     关 → 老流程：悬浮窗 → 确认入账。
+  2. **兜底通知**：`AutoBookNotifier.notifyPending()` —— 无悬浮窗权限 / `OverlayController.show()` 失败时，
+     发通知「自动记账：待你确认（¥xx）」，点击走 `MainActivity.ACTION_OPEN_DRAFTS` 进待确认页。
+  3. **可观测**：`OverlayController.show()` 返回 `String?`（null=成功；否则 `NOT_MAIN_THREAD / ALREADY_SHOWING / EMPTY_ITEMS / NO_OVERLAY_PERMISSION / NO_WINDOW_MANAGER / ADD_FAILED:<异常>`），
+     runtime 写诊断 `overlay_not_shown{reason:…}`；`isShowing` 与 `rootView` 不一致时自动纠正；
+     `AutoBookPermissions.canDrawOverlays()` 在 `Settings.canDrawOverlays` 为 false 时再用 `AppOpsManager.checkOpNoThrow` 复核一次。
+  4. **导出诊断**：设置 → 诊断信息 →「导出诊断文件（存到本机）」→ `DiagLog.exportToExternal(context)`。
+- **验证**：debug 包真机走通 auto-confirm：`prepared ALIPAY_RECEIVE` → `auto_confirmed confirmed=1 requested=1`，无悬浮窗窗口，DB draft=CONFIRMED + txn 落库（draftId 唯一）。
+- **教训**：任何“静默失败”的分支（没权限/加窗失败/被系统清权限）都必须①写诊断原因②给用户一个可见的兜底反馈。`overlay_permission_missing` 以前只写诊断，用户啥也看不到。
+
 ---
 
 ## 7. 规则与词表现状（改词之前的必读）

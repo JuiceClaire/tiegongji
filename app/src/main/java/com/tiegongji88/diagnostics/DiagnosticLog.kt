@@ -699,4 +699,18 @@ object DiagLog {
     fun clear() = DiagnosticLog.clear()
 
     fun sizeBytes(): Long = DiagnosticLog.sizeBytes()
+
+    /**
+     * 把全部诊断日志写到 App 外部私有目录 `/sdcard/Android/data/<pkg>/files/diagnostics_export.txt`（v0.7.5）。
+     * 只用于排障：内容与「复制诊断信息」完全一致，本身已经脱敏。成功返回文件绝对路径，失败返回 null。
+     */
+    fun exportToExternal(context: Context): String? = try {
+        val dir = context.getExternalFilesDir(null) ?: return null
+        if (!dir.exists()) dir.mkdirs()
+        val out = File(dir, "diagnostics_export.txt")
+        out.writeText(readAll().joinToString("\n"), Charsets.UTF_8)
+        out.absolutePath
+    } catch (_: Throwable) {
+        null
+    }
 }

@@ -162,7 +162,47 @@ class AutoBookRuntime(
             ),
         )
         if (saved.isEmpty()) return
+        // v0.7.5「无需弹窗自动记账入账」：开关打开 → 不弹窗，直接按解析结果入账；
+        // 开关关闭（默认）→ 弹悬浮窗，用户点「确认入账」才写账本。
+        if (AutoBookPrefs.get(appContext).autoConfirm) {
+            autoConfirmDrafts(saved)
+            return
+        }
         showOverlayFor(saved)
+    }
+
+    /**
+     * 自动入账（开关打开时）：把刚落的 PENDING 草稿直接确认入账。
+     * 仍然走 repo.confirmDraft 的 Room 事务（markConfirmed 行数!=1 中止 + txn.draftId 唯一索引），
+     * 所以即使重复调用也不会入两笔。
+     */
+    private suspend fun autoConfirmDrafts(saved: List<DraftEntity>) {
+        val cats = repo.categories()
+        var confirmed = 0
+        saved.forEach { d ->
+            if (d.amountCents <= 0) return@forEach
+            val categoryId = d.suggestedCategoryId
+                ?: cats.firstOrNull { it.name == "其他" && it.kind == d.kind }?.id
+                ?: cats.firstOrNull { it.kind == d.kind }?.id
+                ?: return@forEach
+            val date = Dates.fromEpochMillis(d.occurredAt)
+            val result = repo.confirmDraft(
+                draftId = d.id,
+                kind = d.kind,
+                amountCents = d.amountCents,
+                categoryId = categoryId,
+                date = date,
+                note = d.note,
+                merchant = d.merchant,
+                merchantLegal = d.merchantLegal,
+            )
+            if (result is LedgerRepository.ConfirmResult.Confirmed) {
+                confirmed++
+                checkBudgetWarnings(YearMonth.from(date))
+            }
+        }
+        AutoBookEventLog.add(appContext.packageName, "AUTO_CONFIRMED:$confirmed/${saved.size}")
+        DiagLog.log("autobook", "auto_confirmed", mapOf("confirmed" to confirmed, "requested" to saved.size))
     }
 
     /**
@@ -195,6 +235,8 @@ class AutoBookRuntime(
             // 没有悬浮窗权限：不崩溃，草稿已经是 PENDING，首页「待确认」里能看到
             DiagLog.log("autobook", "overlay_permission_missing", mapOf("draftCount" to saved.size))
             AutoBookEventLog.add(appContext.packageName, "OVERLAY_PERMISSION_MISSING")
+            // v0.7.5 兜底：弹窗没权限时发一条通知提醒，点一下直达待确认页（否则用户压根不知道）
+            AutoBookNotifier.notifyPending(appContext, saved.size, saved.firstOrNull()?.amountCents)
             return
         }
 
@@ -212,7 +254,8 @@ class AutoBookRuntime(
                 accountHint = d.accountHint,
             )
         }
-        val shown = withContext(Dispatchers.Main) {
+        // v0.7.5：show() 返回 null = 成功；否则返回失败原因短码（NOT_MAIN_THREAD/ALREADY_SHOWING/NO_OVERLAY_PERMISSION/ADD_FAILED:xxx）
+        val failReason = withContext(Dispatchers.Main) {
             OverlayController.show(
                 context = appContext,
                 items = items,
@@ -222,9 +265,14 @@ class AutoBookRuntime(
                 onTimeout = { onOverlayTimeout(items.map { it.draftId }) },
             )
         }
-        if (!shown) {
-            DiagLog.log("autobook", "overlay_not_shown", mapOf("draftCount" to saved.size))
-            AutoBookEventLog.add(appContext.packageName, "OVERLAY_NOT_SHOWN")
+        if (failReason != null) {
+            DiagLog.log(
+                "autobook",
+                "overlay_not_shown",
+                mapOf("reason" to failReason, "draftCount" to saved.size),
+            )
+            AutoBookEventLog.add(appContext.packageName, "OVERLAY_FAIL:" + failReason)
+            AutoBookNotifier.notifyPending(appContext, saved.size, saved.firstOrNull()?.amountCents)
         }
     }
 

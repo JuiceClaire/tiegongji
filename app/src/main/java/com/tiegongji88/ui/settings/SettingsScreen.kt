@@ -177,6 +177,10 @@ fun SettingsScreen(
                 onMessage("诊断信息已复制，可以发给帮你排查的人")
             },
             onClear = { showClearDiag = true },
+            onExport = {
+                val path = DiagLog.exportToExternal(context)
+                onMessage(if (path != null) "诊断文件已导出：$path" else "导出失败")
+            },
         )
         Card(shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,6 +336,7 @@ private fun DiagnosticCard(
     onToggle: () -> Unit,
     onCopy: () -> Unit,
     onClear: () -> Unit,
+    onExport: () -> Unit = {},
 ) {
     Card(shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -353,6 +358,7 @@ private fun DiagnosticCard(
                     Text(if (expanded) "收起" else "看看记录")
                 }
             }
+            OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text("导出诊断文件（存到本机）") }
             TextButton(onClick = onClear) { Text("清空诊断信息", color = ExpenseRed, fontSize = 12.sp) }
             if (expanded) {
                 Column(

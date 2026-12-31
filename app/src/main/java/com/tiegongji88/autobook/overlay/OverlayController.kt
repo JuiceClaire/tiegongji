@@ -72,6 +72,9 @@ object OverlayController {
     private var windowManager: WindowManager? = null
     private var mainHandler: Handler? = null
 
+    /**
+     * 显示悬浮窗。**返回 null 表示成功；否则返回失败原因短码**（写进诊断日志，便于排查“付款后没弹窗”）。
+     */
     fun show(
         context: Context,
         items: List<OverlayItem>,
@@ -79,14 +82,16 @@ object OverlayController {
         onConfirm: (List<OverlayEdit>) -> Unit,
         onCancel: () -> Unit,
         onTimeout: () -> Unit,
-    ): Boolean {
-        if (Looper.myLooper() != Looper.getMainLooper()) return false
-        if (isShowing) return false
+    ): String? {
+        if (Looper.myLooper() != Looper.getMainLooper()) return "NOT_MAIN_THREAD"
+        // 防御（v0.7.5）：isShowing 若和 rootView 不一致，以 rootView 为准，避免“卡死 true 再也弹不出来”
+        if (isShowing && rootView == null) isShowing = false
+        if (isShowing) return "ALREADY_SHOWING"
         val shown = items.take(10)
-        if (shown.isEmpty()) return false
+        if (shown.isEmpty()) return "EMPTY_ITEMS"
         val appContext = context.applicationContext
-        if (!android.provider.Settings.canDrawOverlays(appContext)) return false
-        val wm = appContext.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
+        if (!com.tiegongji88.autobook.runtime.AutoBookPermissions.canDrawOverlays(appContext)) return "NO_OVERLAY_PERMISSION"
+        val wm = appContext.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return "NO_WINDOW_MANAGER"
 
         val inflater = LayoutInflater.from(appContext)
         val root = inflater.inflate(R.layout.overlay_draft_list, null) as LinearLayout
@@ -258,11 +263,11 @@ object OverlayController {
             mainHandler = handler
             isShowing = true
             reschedule()
-            true
-        } catch (_: Throwable) {
+            null
+        } catch (t: Throwable) {
             // 权限被临时收回/系统拒绝加窗：不崩溃，草稿已在待确认列表里
             isShowing = false
-            false
+            "ADD_FAILED:" + t.javaClass.simpleName
         }
     }
 

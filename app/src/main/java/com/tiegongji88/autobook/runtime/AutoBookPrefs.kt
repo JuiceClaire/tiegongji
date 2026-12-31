@@ -24,10 +24,22 @@ class AutoBookPrefs(private val prefs: SharedPreferences) {
             prefs.edit().putBoolean(KEY_ONBOARDING, value).apply()
         }
 
+    /**
+     * v0.7.5「无需弹窗自动记账入账」开关（默认 false）。
+     * false = 弹窗确认模式：识别成功 → 悬浮窗 → 用户点「确认入账」才写账本；
+     * true  = 自动入账模式：识别成功 → 不弹窗 → 直接按解析结果（金额/分类/商户/时间）写入账本。
+     */
+    var autoConfirm: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_CONFIRM, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_AUTO_CONFIRM, value).apply()
+        }
+
     companion object {
         private const val FILE = "autobook"
         private const val KEY_ENABLED = "enabled"
         private const val KEY_ONBOARDING = "onboarding_accepted"
+        private const val KEY_AUTO_CONFIRM = "auto_confirm"
 
         fun get(context: Context): AutoBookPrefs =
             AutoBookPrefs(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))

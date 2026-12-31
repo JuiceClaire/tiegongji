@@ -59,7 +59,9 @@ fun AutoBookCard(onMessage: (String) -> Unit) {
     val enabled = remember(tick) { prefs.enabled }
     val accessibilityOn = remember(tick) { AutoBookPermissions.isAccessibilityEnabled(context) }
     val overlayOn = remember(tick) { AutoBookPermissions.canDrawOverlays(context) }
+    val autoConfirm = remember(tick) { prefs.autoConfirm }
     var showOnboarding by remember { mutableStateOf(false) }
+    var showAutoConfirmDialog by remember { mutableStateOf(false) }
 
     fun activate() {
         prefs.enabled = true
@@ -137,6 +139,30 @@ fun AutoBookCard(onMessage: (String) -> Unit) {
                         .onFailure { onMessage("打不开系统设置，请手动给本 App 开启「显示在其他应用上层」") }
                 },
             )
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("无需弹窗自动记账入账", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        if (autoConfirm) "已开启：识别成功直接入账，不再弹悬浮窗"
+                        else "已关闭：付款后弹悬浮窗，点「确认入账」才写账本",
+                        fontSize = 11.sp,
+                        color = if (autoConfirm) IncomeGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = autoConfirm,
+                    onCheckedChange = { on ->
+                        if (on) {
+                            showAutoConfirmDialog = true
+                        } else {
+                            prefs.autoConfirm = false
+                            tick++
+                            onMessage("已关闭自动入账：恢复「付款后弹窗确认」")
+                        }
+                    },
+                )
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("电池与后台", fontSize = 13.sp)
@@ -196,6 +222,33 @@ fun AutoBookCard(onMessage: (String) -> Unit) {
             },
             dismissButton = {
                 TextButton(onClick = { showOnboarding = false }) { Text("先不开启") }
+            },
+        )
+    }
+
+    if (showAutoConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showAutoConfirmDialog = false },
+            title = { Text("开启「无需弹窗自动记账入账」？") },
+            text = {
+                Text(
+                    "开启后：识别到支付成功页面就直接写入账本，不再弹悬浮窗让你确认。" +
+                        "金额 / 分类 / 商户 / 付款方式取自本机解析结果（入账后仍可在账本里修改或删除）。\n\n" +
+                        "· 已做幂等保护：指纹去重、同金额同方向 10 分钟软去重、草稿唯一约束——同一笔不会重复入账\n" +
+                        "· 想恢复「付款后弹窗确认」：把这个开关关掉即可\n\n" +
+                        "建议：确认自动识别已经准确后再开启。",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showAutoConfirmDialog = false
+                    prefs.autoConfirm = true
+                    tick++
+                    onMessage("已开启「无需弹窗自动记账入账」：识别成功直接入账")
+                }) { Text("同意并开启") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAutoConfirmDialog = false }) { Text("先不开启") }
             },
         )
     }
